@@ -1,12 +1,38 @@
 """Update manager for Discord Quest Manager."""
 
 import json
-import urllib.request
+import logging
 import threading
+import urllib.request
 from typing import Callable, Optional, Dict, Any
-from packaging import version
+try:
+    from packaging import version as _pkg_version
+except ImportError:  # `packaging` is a soft dependency - never block startup on it
+    _pkg_version = None
 
-from config.constants import APP_VERSION, GITHUB_RELEASES
+from config.constants import APP_VERSION
+
+logger = logging.getLogger(__name__)
+
+
+def _parse_version(text: str):
+    """Parse a version string, with or without `packaging` installed.
+
+    ``packaging`` gives correct PEP 440 ordering. The fallback is a plain
+    numeric tuple, which is enough to compare GitHub release tags such as
+    ``1.2.1`` against ``1.2.0`` and keeps the app launching when the optional
+    dependency is missing.
+    """
+    if _pkg_version is not None:
+        return _pkg_version.parse(str(text))
+
+    parts = []
+    for chunk in str(text).split("."):
+        digits = "".join(ch for ch in chunk if ch.isdigit())
+        parts.append(int(digits) if digits else 0)
+    while len(parts) < 3:
+        parts.append(0)
+    return tuple(parts)
 
 
 class UpdateManager:
@@ -19,11 +45,7 @@ class UpdateManager:
         self.update_available = False
 
     def check_for_updates_async(self, callback: Callable[[bool, Optional[str], Optional[str]], None]) -> None:
-        """Check for updates asynchronously.
-        
-        Args:
-            callback: Function to call with (update_available, latest_version, download_url)
-        """
+        """Check for updates asynchronously."""
         def check():
             try:
                 req = urllib.request.Request(
@@ -34,24 +56,21 @@ class UpdateManager:
                     if response.status == 200:
                         data = json.loads(response.read().decode("utf-8"))
                         self.latest_release_info = data
-                        
-                        # Extract version from tag name (e.g., "v1.1.0" -> "1.1.0")
+
                         tag_name = data.get("tag_name", "")
                         latest_version = tag_name.lstrip("v")
-                        
-                        # Compare versions
+
                         try:
-                            current = version.parse(self.current_version)
-                            latest = version.parse(latest_version)
+                            current = _parse_version(self.current_version)
+                            latest = _parse_version(latest_version)
                             self.update_available = latest > current
-                            
-                            # Get download URL for Windows executable
+
                             download_url = None
                             for asset in data.get("assets", []):
                                 if asset.get("name", "").endswith(".exe"):
                                     download_url = asset.get("browser_download_url")
                                     break
-                            
+
                             callback(self.update_available, latest_version, download_url)
                         except Exception:
                             callback(False, None, None)
@@ -62,62 +81,8 @@ class UpdateManager:
 
         threading.Thread(target=check, daemon=True).start()
 
-    def check_for_updates(self) -> tuple[bool, Optional[str], Optional[str]]:
-        """Check for updates synchronously.
-        
-        Returns:
-            Tuple of (_update_available, latest_version, download_url)
-        """
-        try:
-            req = urllib.request.Request(
-                self.github_api_url,
-                headers={"User-Agent": "DiscordQuestManager"}
-            )
-            with urllib.request.urlopen(req) as response:
-                if response.status == 200:
-                    data = json.loads(response.read().decode("utf-8"))
-                    self.latest_release_info = data
-                    
-                    tag_name = data.get("tag_name", "")
-                    latest_version = tag_name.lstrip("v")
-                    
-                    try:
-                        current = version.parse(self.current_version)
-                        latest = version.parse(latest_version)
-                        self.update_available = latest > current
-                        
-                        download_url = None
-                        for asset in data.get("assets", []):
-                            if asset.get("name", "").endswith(".exe"):
-                                download_url = asset.get("browser_download_url")
-                                break
-                        
-                        return self.update_available, latest_version, download_url
-                    except Exception:
-                        return False, None, None
-        except Exception:
-            pass
-        
-        return False, None, None
-
     def get_release_notes(self) -> str:
-        """Get release notes for the latest version.
-        
-        Returns:
-            Release notes text
-        """
+        """Get release notes for the latest version."""
         if self.latest_release_info:
             return self.latest_release_info.get("body", "No release notes available.")
         return "No release information available."
-
-    def get_download_url(self) -> Optional[str]:
-        """Get download URL for the latest Windows executable.
-        
-        Returns:
-            Download URL or None
-        """
-        if self.latest_release_info:
-            for asset in self.latest_release_info.get("assets", []):
-                if asset.get("name", "").endswith(".exe"):
-                    return asset.get("browser_download_url")
-        return None

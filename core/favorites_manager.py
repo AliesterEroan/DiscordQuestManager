@@ -2,9 +2,10 @@
 
 import json
 import os
-import sys
 from datetime import datetime
 from typing import Dict, List, Tuple
+
+from core.path_resolver import get_data_dir, save_json_atomic, backup_file
 
 
 class FavoritesManager:
@@ -16,24 +17,12 @@ class FavoritesManager:
         self._load_data()
 
     def _get_favorites_file_path(self) -> str:
-        """Get the path to the favorites file.
-        
-        Returns:
-            Path to favorites.json
-        """
-        if getattr(sys, "frozen", False):
-            base_dir = os.path.dirname(os.path.dirname(sys.executable))
-        else:
-            base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-        
-        return os.path.join(base_dir, "data", "favorites.json")
+        """Get the path to the favorites file."""
+        data_dir = get_data_dir()
+        return os.path.join(data_dir, "favorites.json")
 
     def _load_default_data(self) -> Dict[str, List[Dict]]:
-        """Load default data structure.
-        
-        Returns:
-            Default data dictionary
-        """
+        """Load default data structure."""
         return {
             "favorites": [],
             "recent": [],
@@ -50,26 +39,25 @@ class FavoritesManager:
                 pass
 
     def _save_data(self) -> None:
-        """Save data to file."""
-        os.makedirs(os.path.dirname(self.favorites_file), exist_ok=True)
+        """Save data to file with atomic write and backup."""
+        # Create backup before saving
         try:
-            with open(self.favorites_file, "w") as f:
-                json.dump(self.data, f, indent=2)
-        except IOError:
-            pass
+            backup_file(self.favorites_file, max_backups=3)
+        except Exception:
+            pass  # Silently fail backup, continue with save
+        
+        # Atomic write
+        try:
+            save_json_atomic(self.data, self.favorites_file)
+        except Exception:
+            pass  # Silently fail save, try next time
 
     def add_favorite(self, game_name: str, exe_name: str) -> None:
-        """Add a game to favorites.
-        
-        Args:
-            game_name: Name of the game
-            exe_name: Name of the executable
-        """
-        # Check if already exists
+        """Add a game to favorites."""
         for fav in self.data["favorites"]:
             if fav["game_name"] == game_name and fav["exe_name"] == exe_name:
                 return
-        
+
         self.data["favorites"].append({
             "game_name": game_name,
             "exe_name": exe_name,
@@ -78,12 +66,7 @@ class FavoritesManager:
         self._save_data()
 
     def remove_favorite(self, game_name: str, exe_name: str) -> None:
-        """Remove a game from favorites.
-        
-        Args:
-            game_name: Name of the game
-            exe_name: Name of the executable
-        """
+        """Remove a game from favorites."""
         self.data["favorites"] = [
             fav for fav in self.data["favorites"]
             if not (fav["game_name"] == game_name and fav["exe_name"] == exe_name)
@@ -91,60 +74,28 @@ class FavoritesManager:
         self._save_data()
 
     def add_recent(self, game_name: str, exe_name: str) -> None:
-        """Add a game to recent list.
-        
-        Args:
-            game_name: Name of the game
-            exe_name: Name of the executable
-        """
-        # Remove if already exists (to move to top)
+        """Add a game to recent list."""
         self.data["recent"] = [
             rec for rec in self.data["recent"]
             if not (rec["game_name"] == game_name and rec["exe_name"] == exe_name)
         ]
-        
-        # Add to top
+
         self.data["recent"].insert(0, {
             "game_name": game_name,
             "exe_name": exe_name,
             "last_used": datetime.now().isoformat(),
         })
-        
-        # Keep only last 10
+
         self.data["recent"] = self.data["recent"][:10]
-        
         self._save_data()
 
     def get_favorites(self) -> List[Tuple[str, str]]:
-        """Get all favorites.
-        
-        Returns:
-            List of (game_name, exe_name) tuples
-        """
+        """Get all favorites."""
         return [(fav["game_name"], fav["exe_name"]) for fav in self.data["favorites"]]
 
     def get_recent(self) -> List[Tuple[str, str]]:
-        """Get recent games.
-        
-        Returns:
-            List of (game_name, exe_name) tuples
-        """
+        """Get recent games."""
         return [(rec["game_name"], rec["exe_name"]) for rec in self.data["recent"]]
-
-    def is_favorite(self, game_name: str, exe_name: str) -> bool:
-        """Check if a game is in favorites.
-        
-        Args:
-            game_name: Name of the game
-            exe_name: Name of the executable
-            
-        Returns:
-            True if game is in favorites
-        """
-        for fav in self.data["favorites"]:
-            if fav["game_name"] == game_name and fav["exe_name"] == exe_name:
-                return True
-        return False
 
     def clear_favorites(self) -> None:
         """Clear all favorites."""

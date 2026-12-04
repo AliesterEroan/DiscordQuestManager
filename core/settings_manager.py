@@ -2,33 +2,39 @@
 
 import json
 import os
-import sys
 import logging
+import sys
 from typing import Any, Dict
 
 # Setup logging for settings backend
-from config.constants import APP_DATA_FOLDER
+from core.path_resolver import (
+    get_data_dir,
+    sync_data_dir_pointer,
+    save_json_atomic,
+    backup_file,
+    EXE_PATH_SETTING_KEY,
+    DATA_PATH_SETTING_KEY,
+)
 
-if getattr(sys, 'frozen', False):
-    # Running as compiled executable
-    base_dir = os.path.dirname(sys.executable)
-else:
-    # Running as script
-    base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-
-# Create data and log folders
-data_dir = os.path.join(base_dir, APP_DATA_FOLDER)
+# Data dir now resolved through path_resolver so it honors a
+# user-configured "Data folder location" override instead of always
+# being hardcoded next to the executable/script.
+data_dir = get_data_dir()
 log_dir = os.path.join(data_dir, "log")
 os.makedirs(log_dir, exist_ok=True)
 
 log_file = os.path.join(log_dir, 'settings_debug.log')
+# A windowed (--noconsole) build has no stdout/stderr. Adding a StreamHandler
+# with a None stream makes every log call fail, and logging's own error path
+# then recurses. Only add the console handler when there is a console.
+_log_handlers = [logging.FileHandler(log_file)]
+if sys.stderr is not None:
+    _log_handlers.append(logging.StreamHandler())
+
 logging.basicConfig(
     level=logging.DEBUG,
     format='%(asctime)s - %(levelname)s - %(message)s',
-    handlers=[
-        logging.FileHandler(log_file),
-        logging.StreamHandler()
-    ]
+    handlers=_log_handlers
 )
 logger = logging.getLogger(__name__)
 
@@ -38,33 +44,31 @@ class SettingsManager:
 
     def __init__(self):
         self.settings_file = self._get_settings_file_path()
+        self.pointer_sync_ok = True
         logger.info(f"Settings file path: {self.settings_file}")
         self.settings = self._load_default_settings()
         logger.debug(f"Loaded default settings with {len(self.settings)} keys")
         self._load_settings()
+        # validate_settings() only reports - it never rewrites the file - so a
+        # corrupt or hand-edited settings.json is now visible in the log at
+        # startup instead of failing silently later.
+        if not self.validate_settings():
+            logger.warning("Settings contain issues - continuing with the values as loaded")
         logger.info(f"SettingsManager initialized with {len(self.settings)} total settings")
 
     def _get_settings_file_path(self) -> str:
         """Get the path to the settings file.
-        
+
         Returns:
             Path to settings.json
         """
-        from config.constants import APP_DATA_FOLDER
-        
-        if getattr(sys, "frozen", False):
-            # Running as compiled executable - use executable directory for persistence
-            base_dir = os.path.dirname(sys.executable)
-            logger.debug(f"Running in frozen mode, base_dir: {base_dir}")
-        else:
-            # Running as script - use project root
-            base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-            logger.debug(f"Running in script mode, base_dir: {base_dir}")
-        
-        # Create app-specific data folder
-        data_dir = os.path.join(base_dir, APP_DATA_FOLDER)
-        os.makedirs(data_dir, exist_ok=True)
-        
+        # This used to recompute base_dir/APP_DATA_FOLDER itself, which
+        # ignored the "Data folder location" setting entirely. It now
+        # goes through path_resolver.get_data_dir(), which checks the
+        # data_location.json pointer file first (see path_resolver.py).
+        data_dir = get_data_dir()
+        logger.debug(f"Resolved data dir: {data_dir}")
+
         settings_path = os.path.join(data_dir, "settings.json")
         logger.debug(f"Settings file path: {settings_path}")
         return settings_path
@@ -85,11 +89,17 @@ class SettingsManager:
             "auto_clean_on_exit": False,
             "discord_auto_open": True,
             "multi_quest_limit": 0,  # 0 = unlimited
+            "auto_check_updates": True,
             "dummy_cat_selection": "Cat-1",  # Internal name, will be mapped to display name
             "dummy_alarm_enabled": True,
             "dummy_alarm_type": "default",
             "dummy_alarm_sound_path": "",
             "dummy_alarm_volume": 100,
+            # NOTE: these two keys are read directly by
+            # ui/settings_dialog.py (self.exe_path_var / self.data_path_var)
+            # - keep the names in sync with that file if they ever change.
+            EXE_PATH_SETTING_KEY: "",   # empty = use app directory
+            DATA_PATH_SETTING_KEY: "",  # empty = use default data folder
         }
         
         # Add default custom colors based on mocha theme
@@ -119,17 +129,38 @@ class SettingsManager:
             logger.info(f"Settings file does not exist at {self.settings_file}, using defaults")
 
     def _save_settings(self) -> None:
-        """Save settings to file."""
+        """Save settings to file with atomic write and backup."""
         logger.debug(f"Attempting to save {len(self.settings)} settings to: {self.settings_file}")
-        os.makedirs(os.path.dirname(self.settings_file), exist_ok=True)
+        
+        # Create backup before saving
         try:
-            with open(self.settings_file, "w") as f:
-                json.dump(self.settings, f, indent=2)
+            backup_file(self.settings_file, max_backups=3)
+            logger.debug("Settings backup created")
+        except Exception as e:
+            logger.warning(f"Failed to create settings backup: {e}")
+        
+        # Atomic write
+        try:
+            save_json_atomic(self.settings, self.settings_file)
             logger.info(f"Successfully saved settings to file")
             logger.debug(f"Saved settings keys: {list(self.settings.keys())}")
-        except IOError as e:
+        except Exception as e:
             logger.error(f"Failed to save settings file: {e}")
             logger.error("Settings were not persisted to disk")
+            return
+
+        # data_folder_path can't be honored purely by living inside
+        # settings.json (we'd need to already know the data folder to
+        # find settings.json in the first place). Keep the standalone
+        # pointer file in sync on every save - not just set() - so this
+        # works even if a caller updates self.settings directly and then
+        # calls _save_settings() instead of going through set() per key.
+        self.pointer_sync_ok = sync_data_dir_pointer(self.settings.get(DATA_PATH_SETTING_KEY, ""))
+        if not self.pointer_sync_ok:
+            logger.error(
+                "Data folder setting saved but data_location.json could not be updated; "
+                "the next launch will fall back to the default folder."
+            )
 
     def get(self, key: str, default: Any = None) -> Any:
         """Get a setting value.
@@ -165,14 +196,6 @@ class SettingsManager:
         """
         logger.debug(f"GET_ALL: Returning {len(self.settings)} settings")
         return self.settings.copy()
-
-    def reset_to_defaults(self) -> None:
-        """Reset all settings to defaults."""
-        logger.warning("Resetting all settings to defaults")
-        self.settings = self._load_default_settings()
-        logger.debug(f"Reset to defaults with {len(self.settings)} keys")
-        self._save_settings()
-        logger.info("Settings reset to defaults and saved")
 
     def validate_settings(self) -> bool:
         """Validate current settings for integrity.

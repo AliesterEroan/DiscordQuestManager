@@ -1,0 +1,111 @@
+{
+  "special_games": {
+    "Fallout 4": {
+      "type": "steam",
+      "appid": "377160",
+      "folder": "Fallout4",
+      "executable": "Fallout4.exe",
+      "required_structure": [
+        "steamapps/common/Fallout4"
+      ],
+      "manifest_required": true
+    },
+    "Fallout 76": {
+      "type": "steam",
+      "appid": "1151340",
+      "folder": "Fallout76",
+      "executable": "Fallout76.exe",
+      "required_structure": [
+        "steamapps/common/Fallout76"
+      ],
+      "manifest_required": true
+    },
+    "ARC Raiders": {
+      "type": "epic",
+      "folder": "ARC Raiders",
+      "executable": "ARC Raiders.exe",
+      "required_structure": [
+        "ARC Raiders"
+      ],
+      "manifest_required": false
+    },
+    "GOALS": {
+      "type": "steam",
+      "appid": "1730920",
+      "folder": "GOALS",
+      "executable": "GOALS.exe",
+      "required_structure": [
+        "steamapps/common/GOALS"
+      ],
+      "manifest_required": true
+    },
+    "Marathon": {
+      "type": "steam",
+      "appid": "1623450",
+      "folder": "Marathon",
+      "executable": "Marathon.exe",
+      "required_structure": [
+        "steamapps/common/Marathon"
+      ],
+      "manifest_required": true
+    },
+    "Dragonheir: Silent Gods": {
+      "type": "steam",
+      "appid": "2294320",
+      "folder": "dragonheir silent gods",
+      "executable": "dragonheir.exe",
+      "required_structure": [
+        "steamapps/common/dragonheir silent gods"
+      ],
+      "manifest_required": true
+    },
+    "Ready or Not": {
+      "type": "steam",
+      "appid": "1161960",
+      "folder": "Ready or Not",
+      "executable": "ReadyOrNot.exe",
+      "required_structure": [
+        "steamapps/common/Ready or Not"
+      ],
+      "manifest_required": true
+    },
+    "Blue Archive": {
+      "type": "steam",
+      "appid": "1938590",
+      "folder": "Blue Archive",
+      "executable": "BA.exe",
+      "required_structure": [
+        "steamapps/common/Blue Archive"
+      ],
+      "manifest_required": true
+    },
+    "Marvel Rivals": {
+      "type": "epic",
+      "folder": "Marvel Rivals",
+      "executable": "MarvelRivals.exe",
+      "required_structure": [
+        "Marvel Rivals"
+      ],
+      "manifest_required": false
+    },
+    "Delta Force": {
+      "type": "steam",
+      "appid": "2764250",
+      "folder": "Delta Force",
+      "executable": "DeltaForce.exe",
+      "required_structure": [
+        "steamapps/common/Delta Force"
+      ],
+      "manifest_required": true
+    }
+  },
+  "steam_defaults": {
+    "base_path": "C:\\Program Files (x86)\\Steam",
+    "steamapps_path": "steamapps",
+    "common_path": "steamapps/common"
+  },
+  "epic_defaults": {
+    "base_path": "C:\\Program Files\\Epic Games",
+    "games_path": "Epic Games"
+  }
+}

@@ -1,67 +1,30 @@
 """Settings dialog for Discord Quest Manager."""
 
+import json
 import tkinter as tk
 from tkinter import colorchooser
+from tkinter import messagebox
 from tkinter import ttk
 from typing import Callable, Dict
 import urllib.request
-import json
-import webbrowser
-import logging
 import os
-import sys
+try:
+    from packaging import version as _pkg_version
+    PACKAGING_AVAILABLE = True
+except ImportError:                                              # pragma: no cover
+    _pkg_version = None
+    PACKAGING_AVAILABLE = False
 
-from config.constants import COLORS, WINDOW, FONTS, APP_NAME, APP_VERSION, GITHUB_RELEASES, APP_DATA_FOLDER
+from config.constants import WINDOW, FONTS, APP_NAME, APP_VERSION, GITHUB_RELEASES
 from ui.smooth_button import SmoothShadedVectorButton
 from core.themes import THEME_REGISTRY
+from core.path_resolver import get_data_dir
+from core.logging_config import get_settings_logger
+from core.color_utils import darken_color, get_contrast_color
 
-# Setup logging to file
-if getattr(sys, 'frozen', False):
-    base_dir = os.path.dirname(sys.executable)
-else:
-    base_dir = os.path.dirname(os.path.dirname(__file__))
-
-# Create data and log folders
-data_dir = os.path.join(base_dir, APP_DATA_FOLDER)
-log_dir = os.path.join(data_dir, "log")
-os.makedirs(log_dir, exist_ok=True)
-
-log_file = os.path.join(log_dir, 'debug.log')
-
-# Clear the log file on each launch
-if os.path.exists(log_file):
-    open(log_file, 'w').close()
-
-logging.basicConfig(
-    level=logging.DEBUG,
-    format='%(asctime)s - %(levelname)s - %(message)s',
-    handlers=[
-        logging.FileHandler(log_file),
-        logging.StreamHandler()  # Also output to console during development
-    ]
-)
-logger = logging.getLogger(__name__)
+# Setup settings-specific logging
+logger = get_settings_logger()
 logger.info("Settings dialog logging initialized")
-
-
-def get_contrast_color(hex_color: str) -> str:
-    """Calculate high-contrast text color (black or white) for a given hex background."""
-    # Remove # if present
-    hex_color = hex_color.lstrip('#')
-    
-    # Parse RGB values
-    try:
-        r = int(hex_color[0:2], 16)
-        g = int(hex_color[2:4], 16)
-        b = int(hex_color[4:6], 16)
-    except (ValueError, IndexError):
-        return "#ffffff"  # Default to white for invalid colors
-    
-    # Calculate luminance (perceived brightness)
-    luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255
-    
-    # Return black for bright backgrounds, white for dark backgrounds
-    return "#000000" if luminance > 0.5 else "#ffffff"
 
 
 class SettingsDialog:
@@ -81,6 +44,9 @@ class SettingsDialog:
         
         # Store reference for theme updates
         self.window.settings_dialog = self
+        
+        # Auto-save when window closes
+        self.window.protocol("WM_DELETE_WINDOW", self._on_window_close)
 
     def _setup_window(self) -> None:
         """Configure the window properties."""
@@ -117,7 +83,7 @@ class SettingsDialog:
         separator = tk.Frame(main_container, bg=self.colors["surface2"], height=1)
         separator.pack(side="bottom", fill="x", padx=15, pady=(0, 15))
         
-        # Button container for Save and Cancel
+        # Button container for Cancel and Apply (centered)
         btn_container = tk.Frame(button_frame, bg=self.colors["base"])
         btn_container.pack(expand=True)
         
@@ -127,42 +93,42 @@ class SettingsDialog:
         if self.icon_handler:
             try:
                 save_icon = self.icon_handler.load_ui_icon("save.png", (22, 22), theme="")
-                print("Successfully loaded save.png icon")
+                logger.info("Successfully loaded save.png icon")
             except Exception as e:
-                print(f"Warning: Failed to load save icon: {e}")
+                logger.warning(f"Failed to load save icon: {e}")
             try:
                 cancel_icon = self.icon_handler.load_ui_icon("cancel.png", (22, 22), theme="")
-                print("Successfully loaded cancel.png icon")
+                logger.info("Successfully loaded cancel.png icon")
             except Exception as e:
-                print(f"Warning: Failed to load cancel icon: {e}")
+                logger.info(f"Warning: Failed to load cancel icon: {e}")
         
-        # Cancel button (red)
+        # Cancel button (red) - uses theme color
         self.btn_cancel = SmoothShadedVectorButton(
             btn_container,
             text="Cancel",
             icon_name="cancel.png" if cancel_icon else "",
-            base_color="#f38ba8",
-            dark_color="#8d0000",
-            fg_color="#FFFFFF",
-            width=120,
+            base_color=self.colors["red"],
+            dark_color=darken_color(self.colors["red"], 0.4),
+            fg_color=get_contrast_color(self.colors["red"]),
+            width=130,
             height=40,
             command=self._cancel_settings
         )
         self.btn_cancel.pack(side="left", padx=5)
         
-        # Save button
-        self.btn_save = SmoothShadedVectorButton(
+        # Apply button (blue) - save without closing (for testing)
+        self.btn_apply = SmoothShadedVectorButton(
             btn_container,
-            text="Save Settings",
+            text="Apply",
             icon_name="save.png" if save_icon else "",
-            base_color="#87CEEB",
-            dark_color="#5a9bc4",
-            fg_color="#FFFFFF",
-            width=150,
+            base_color=self.colors["blue"],
+            dark_color=darken_color(self.colors["blue"], 0.3),
+            fg_color=get_contrast_color(self.colors["blue"]),
+            width=130,
             height=40,
-            command=self._save_settings
+            command=self._apply_settings
         )
-        self.btn_save.pack(side="left", padx=5)
+        self.btn_apply.pack(side="left", padx=5)
         
         # Configure ttk.Notebook style before creating notebook
         try:
@@ -177,7 +143,7 @@ class SettingsDialog:
                      background=[('selected', self.colors["surface"])],
                      foreground=[('selected', self.colors["text"])])
         except Exception as e:
-            print(f"Warning: Failed to configure ttk.Notebook style: {e}")
+            logger.info(f"Warning: Failed to configure ttk.Notebook style: {e}")
         
         # Create notebook for tabbed interface (in main container, not window)
         self.notebook = ttk.Notebook(main_container)
@@ -186,37 +152,37 @@ class SettingsDialog:
         # Theme tab
         try:
             self._setup_theme_tab()
-            print("Theme tab added successfully")
+            logger.info("Theme tab added successfully")
         except Exception as e:
-            print(f"Error adding Theme tab: {e}")
+            logger.info(f"Error adding Theme tab: {e}")
         
         # Quest tab
         try:
             self._setup_quest_tab()
-            print("Quest tab added successfully")
+            logger.info("Quest tab added successfully")
         except Exception as e:
-            print(f"Error adding Quest tab: {e}")
+            logger.info(f"Error adding Quest tab: {e}")
         
         # System tab
         try:
             self._setup_system_tab()
-            print("System tab added successfully")
+            logger.info("System tab added successfully")
         except Exception as e:
-            print(f"Error adding System tab: {e}")
+            logger.info(f"Error adding System tab: {e}")
         
         # Dummy tab
         try:
             self._setup_dummy_window_tab()
-            print("Dummy tab added successfully")
+            logger.info("Dummy tab added successfully")
         except Exception as e:
-            print(f"Error adding Dummy tab: {e}")
+            logger.info(f"Error adding Dummy tab: {e}")
         
         # Updates & About tab
         try:
             self._setup_updates_tab()
-            print("Updates tab added successfully")
+            logger.info("Updates tab added successfully")
         except Exception as e:
-            print(f"Error adding Updates tab: {e}")
+            logger.info(f"Error adding Updates tab: {e}")
 
     def _setup_theme_tab(self) -> None:
         """Setup the theme settings tab."""
@@ -236,7 +202,7 @@ class SettingsDialog:
         lbl_presets = tk.Label(
             presets_card,
             text="Theme Presets",
-            font=("Arial", 10, "bold"),
+            font=FONTS["label"],
             fg=self.colors["text"],
             bg=self.colors["mantle"]
         )
@@ -287,11 +253,14 @@ class SettingsDialog:
                 text=theme_name,
                 variable=self.theme_var,
                 value=theme_value,
-                font=("Arial", 9),
+                font=FONTS["body"],
                 fg=self.colors["text"],
                 bg=self.colors["mantle"],
-                selectcolor=self.colors["surface0"],
-                activebackground=self.colors["mantle"],
+                selectcolor=self.colors["surface2"],
+                activebackground=self.colors["surface0"],
+                activeforeground=self.colors["text"],
+                indicatoron=1,
+                bd=2,
                 command=self._on_theme_change
             )
             rb.pack(side="left")
@@ -311,14 +280,14 @@ class SettingsDialog:
         lbl_colors = tk.Label(
             self.custom_colors_frame,
             text="Custom Colors",
-            font=("Arial", 10, "bold"),
+            font=FONTS["label"],
             fg=self.colors["text"],
             bg=self.colors["mantle"]
         )
         lbl_colors.pack(anchor="w", padx=12, pady=(12, 8))
         
         # Scrollable canvas for color pickers
-        canvas = tk.Canvas(self.custom_colors_frame, bg=self.colors["mantle"], highlightthickness=0, height=260)
+        canvas = tk.Canvas(self.custom_colors_frame, bg=self.colors["mantle"], highlightthickness=0)
         scrollbar = ttk.Scrollbar(self.custom_colors_frame, orient="vertical", command=canvas.yview)
         colors_container = tk.Frame(canvas, bg=self.colors["mantle"])
         
@@ -332,6 +301,12 @@ class SettingsDialog:
         canvas.create_window((0, 0), window=colors_container, anchor="nw", tags="inner")
         canvas.configure(yscrollcommand=scrollbar.set)
         
+        # Mouse wheel binding for scrolling
+        def on_mousewheel(event):
+            canvas.yview_scroll(int(-1*(event.delta/120)), "units")
+        
+        canvas.bind("<MouseWheel>", on_mousewheel)
+        
         canvas.pack(side="left", fill="both", expand=True, padx=12, pady=8)
         scrollbar.pack(side="right", fill="y", pady=8)
         
@@ -342,8 +317,6 @@ class SettingsDialog:
         # Add color pickers
         self.color_vars = {}
         # Load default colors from mocha.json
-        import json
-        import os
         mocha_file = os.path.join(os.path.dirname(__file__), "..", "core", "themes", "mocha.json")
         mocha_colors = {}
         try:
@@ -354,7 +327,7 @@ class SettingsDialog:
             logger.error(f"Failed to load mocha.json: {e}")
             mocha_colors = {"base": self.colors["base"], "mantle": self.colors["mantle"]}
         
-        for color_key in list(mocha_colors.keys())[:10]:
+        for color_key in list(mocha_colors.keys()):  # Show ALL colors, not just first 10
             try:
                 logger.debug(f"Building row for: {color_key}")
                 
@@ -368,14 +341,15 @@ class SettingsDialog:
                 color_row = tk.Frame(colors_container, bg=self.colors["mantle"])
                 color_row.pack(fill="x", pady=2)
                 
-                # Label - pack explicitly
+                # Label - pack explicitly with user-friendly name
+                user_friendly_name = self._get_user_friendly_color_name(color_key)
                 label = tk.Label(
                     color_row,
-                    text=color_key.replace("_", " ").capitalize() + ":",
-                    font=("Arial", 9),
+                    text=user_friendly_name + ":",
+                    font=FONTS["body"],
                     fg=self.colors["text"],
                     bg=self.colors["mantle"],
-                    width=15,
+                    width=20,
                     anchor="w"
                 )
                 label.pack(side="left", anchor="w")
@@ -392,7 +366,7 @@ class SettingsDialog:
                 entry = tk.Entry(
                     color_row,
                     textvariable=color_var,
-                    font=("Arial", 9),
+                    font=FONTS["body"],
                     bg=current_color,
                     fg=text_color,
                     insertbackground=text_color,
@@ -428,45 +402,37 @@ class SettingsDialog:
         self.canvas.update_idletasks()
         
         # Initially hide custom colors unless custom theme is selected
-        self._on_theme_change()
+        # Skip during initialization to avoid errors
+        # self._on_theme_change()
 
     def _on_theme_change(self) -> None:
-        """Handle theme selection change."""
+        """Handle theme selection change with protection against glitches."""
         selected_theme = self.theme_var.get()
         
-        # Show/hide custom colors frame
-        if selected_theme == "custom":
-            self.custom_colors_frame.pack(fill="x", padx=15, pady=(0, 12))
-            # Update canvas geometry when showing custom colors
-            if hasattr(self, 'canvas'):
-                self.canvas.update_idletasks()
-                self.canvas.configure(scrollregion=self.canvas.bbox("all"))
-                self.canvas.itemconfig("inner", width=self.canvas.winfo_width())
-        else:
-            self.custom_colors_frame.pack_forget()
+        # Prevent if already handling theme change
+        if hasattr(self, '_is_updating_theme') and self._is_updating_theme:
+            return
         
-        # Trigger theme change for preview
-        if self.on_theme_change:
+        self._is_updating_theme = True
+        
+        try:
+            # Show/hide custom colors frame - only if it exists
             if selected_theme == "custom":
-                custom_colors = {}
-                # Load mocha colors from JSON as defaults
-                import json
-                import os
-                mocha_file = os.path.join(os.path.dirname(__file__), "..", "core", "themes", "mocha.json")
-                mocha_colors = {}
-                try:
-                    with open(mocha_file, "r") as f:
-                        theme_data = json.load(f)
-                        mocha_colors = theme_data.get("colors", {})
-                except Exception as e:
-                    logger.error(f"Failed to load mocha.json: {e}")
-                    mocha_colors = {"base": self.colors["base"], "mantle": self.colors["mantle"]}
-                
-                for color_key in mocha_colors.keys():
-                    custom_colors[color_key] = self.settings.get(f"custom_{color_key}", mocha_colors.get(color_key, self.colors["base"]))
-                self.on_theme_change(selected_theme, custom_colors)
+                if hasattr(self, 'custom_colors_frame'):
+                    self.custom_colors_frame.pack(fill="x", padx=15, pady=(0, 12))
+                # Update canvas geometry when showing custom colors
+                if hasattr(self, 'canvas'):
+                    self.canvas.update_idletasks()
+                    self.canvas.configure(scrollregion=self.canvas.bbox("all"))
+                    self.canvas.itemconfig("inner", width=self.canvas.winfo_width())
             else:
-                self.on_theme_change(selected_theme, None)
+                if hasattr(self, 'custom_colors_frame'):
+                    self.custom_colors_frame.pack_forget()
+
+            # Don't trigger theme change for preview - only apply on Apply
+            # This prevents theme from sticking when user clicks Cancel
+        finally:
+            self._is_updating_theme = False
 
     def _pick_color(self, color_key: str) -> None:
         """Open color picker dialog."""
@@ -497,8 +463,6 @@ class SettingsDialog:
                 logger.info("Triggering real-time theme preview")
                 custom_colors = {}
                 # Load mocha colors from JSON as defaults
-                import json
-                import os
                 mocha_file = os.path.join(os.path.dirname(__file__), "..", "core", "themes", "mocha.json")
                 mocha_colors = {}
                 try:
@@ -515,6 +479,38 @@ class SettingsDialog:
                 self.on_theme_change("custom", custom_colors)
             else:
                 logger.warning(f"Theme not custom or no on_theme_change callback. Theme: {self.theme_var.get()}, Callback: {self.on_theme_change}")
+
+    def _get_user_friendly_color_name(self, color_key: str) -> str:
+        """Convert technical color key to user-friendly name."""
+        color_names = {
+            "base": "Main Background",
+            "mantle": "Sidebar Background",
+            "surface": "Secondary Surface",
+            "surface0": "Input Background",
+            "surface1": "Border Color",
+            "surface2": "Hover State",
+            "text": "Primary Text",
+            "subtext0": "Secondary Text",
+            "subtext1": "Tertiary Text",
+            "overlay0": "Overlay 1",
+            "overlay1": "Overlay 2",
+            "overlay2": "Overlay 3",
+            "blue": "Blue Accent",
+            "lavender": "Lavender Accent",
+            "sapphire": "Sapphire Accent",
+            "sky": "Sky Accent",
+            "teal": "Teal Accent",
+            "green": "Green Accent",
+            "yellow": "Yellow Accent",
+            "peach": "Peach Accent",
+            "maroon": "Maroon Accent",
+            "red": "Red Accent",
+            "mauve": "Mauve Accent",
+            "pink": "Pink Accent",
+            "flamingo": "Flamingo Accent",
+            "rosewater": "Rosewater Accent"
+        }
+        return color_names.get(color_key, color_key.replace("_", " ").capitalize())
 
     def _setup_quest_tab(self) -> None:
         """Setup the quest settings tab."""
@@ -534,7 +530,7 @@ class SettingsDialog:
         lbl_duration_header = tk.Label(
             duration_card,
             text="Duration Settings",
-            font=("Arial", 10, "bold"),
+            font=FONTS["label"],
             fg=self.colors["text"],
             bg=self.colors["mantle"]
         )
@@ -544,7 +540,7 @@ class SettingsDialog:
         lbl_duration = tk.Label(
             duration_card,
             text="Quest Duration (minutes)",
-            font=("Arial", 9),
+            font=FONTS["body"],
             fg=self.colors["text"],
             bg=self.colors["mantle"]
         )
@@ -559,9 +555,9 @@ class SettingsDialog:
             btn = tk.Button(
                 frame_presets,
                 text=str(minutes),
-                font=("Arial", 9),
-                bg="#45475a",
-                fg="#cdd6f4",
+                font=FONTS["body"],
+                bg=self.colors["surface0"],
+                fg=self.colors["text"],
                 command=lambda m=minutes: self._set_duration(m),
                 width=6,
                 relief="flat",
@@ -576,10 +572,10 @@ class SettingsDialog:
         ent_duration = tk.Entry(
             frame_presets,
             textvariable=self.duration_var,
-            font=("Arial", 9),
-            bg="#313244",
-            fg="#cdd6f4",
-            insertbackground="white",
+            font=FONTS["body"],
+            bg=self.colors["surface0"],
+            fg=self.colors["text"],
+            insertbackground=self.colors["text"],
             relief="flat",
             bd=0,
             highlightthickness=0,
@@ -595,7 +591,7 @@ class SettingsDialog:
             duration_card,
             text="Remember last used duration",
             variable=self.remember_duration_var,
-            font=("Arial", 9),
+            font=FONTS["body"],
             fg=self.colors["text"],
             bg=self.colors["mantle"],
             selectcolor=self.colors["surface0"],
@@ -615,30 +611,22 @@ class SettingsDialog:
         lbl_concurrency_header = tk.Label(
             concurrency_card,
             text="Concurrency Limits",
-            font=("Arial", 10, "bold"),
+            font=FONTS["label"],
             fg=self.colors["text"],
             bg=self.colors["mantle"]
         )
         lbl_concurrency_header.pack(anchor="w", padx=12, pady=(12, 8))
         
-        # Multi-quest limit label
+        # Multi-quest limit label. The old helper line repeated the same
+        # sentence ("Set how many quests can run at the same time").
         lbl_multi = tk.Label(
             concurrency_card,
-            text="Maximum simultaneous quests",
-            font=("Arial", 9),
+            text="Maximum simultaneous quests (0 = unlimited)",
+            font=FONTS["body"],
             fg=self.colors["text"],
             bg=self.colors["mantle"]
         )
-        lbl_multi.pack(anchor="w", padx=12, pady=(0, 6))
-        
-        # Helper text
-        tk.Label(
-            concurrency_card,
-            text="Set how many quests can run at the same time (0 = unlimited)",
-            font=("Arial", 8),
-            fg=self.colors["subtext0"],
-            bg=self.colors["mantle"]
-        ).pack(anchor="w", padx=12, pady=(0, 8))
+        lbl_multi.pack(anchor="w", padx=12, pady=(0, 8))
         
         # Multi-quest input with preset buttons
         frame_multi = tk.Frame(concurrency_card, bg=self.colors["mantle"])
@@ -649,9 +637,9 @@ class SettingsDialog:
             btn = tk.Button(
                 frame_multi,
                 text=str(limit),
-                font=("Arial", 9),
-                bg="#45475a",
-                fg="#cdd6f4",
+                font=FONTS["body"],
+                bg=self.colors["surface0"],
+                fg=self.colors["text"],
                 command=lambda l=limit: self._set_multi_quest(l),
                 width=6,
                 relief="flat",
@@ -665,9 +653,9 @@ class SettingsDialog:
         btn_unlimited = tk.Button(
             frame_multi,
             text="∞",
-            font=("Arial", 9),
-            bg="#45475a",
-            fg="#cdd6f4",
+            font=FONTS["body"],
+            bg=self.colors["surface0"],
+            fg=self.colors["text"],
             command=lambda: self._set_multi_quest(0),
             width=6,
             relief="flat",
@@ -677,15 +665,16 @@ class SettingsDialog:
         self.multi_quest_buttons[0] = btn_unlimited
         btn_unlimited.pack(side="left", padx=1)
         
-        # Custom input
-        self.multi_quest_var = tk.IntVar(value=self.settings.get("multi_quest_limit", 3))
+        # Custom input (StringVar: IntVar raises TclError on every keystroke
+        # while the field holds non-numeric text)
+        self.multi_quest_var = tk.StringVar(value=str(self.settings.get("multi_quest_limit", 0)))
         ent_multi = tk.Entry(
             frame_multi,
             textvariable=self.multi_quest_var,
-            font=("Arial", 9),
-            bg="#313244",
-            fg="#cdd6f4",
-            insertbackground="white",
+            font=FONTS["body"],
+            bg=self.colors["surface0"],
+            fg=self.colors["text"],
+            insertbackground=self.colors["text"],
             relief="flat",
             bd=0,
             highlightthickness=0,
@@ -701,21 +690,32 @@ class SettingsDialog:
         self.duration_var.trace_add("write", lambda *args: self._update_duration_buttons())
         self.multi_quest_var.trace_add("write", lambda *args: self._update_multi_quest_buttons())
 
+    @staticmethod
+    def _read_int(var: tk.Variable, fallback: int, minimum: int = None) -> int:
+        """Read an int from a free-text entry, falling back instead of raising."""
+        try:
+            value = int(str(var.get()).strip())
+        except (ValueError, TypeError, tk.TclError):
+            value = fallback
+        if minimum is not None and value < minimum:
+            value = minimum
+        return value
+
     def _update_duration_buttons(self) -> None:
         """Update duration button states based on current value."""
         try:
             current = int(self.duration_var.get())
             for minutes, btn in self.duration_buttons.items():
                 if minutes == current:
-                    btn.config(bg="#89b4fa", fg="#1e1e2e")
+                    btn.config(bg=self.colors["blue"], fg=self.colors["base"])
                 else:
-                    btn.config(bg="#45475a", fg="#cdd6f4")
+                    btn.config(bg=self.colors["surface0"], fg=self.colors["text"])
         except ValueError:
             pass
 
     def _update_multi_quest_buttons(self) -> None:
         """Update multi-quest button states based on current value."""
-        current = self.multi_quest_var.get()
+        current = self._read_int(self.multi_quest_var, -1)
         for limit, btn in self.multi_quest_buttons.items():
             if limit == current:
                 btn.config(bg="#89b4fa", fg="#1e1e2e")
@@ -740,7 +740,7 @@ class SettingsDialog:
         lbl_system_header = tk.Label(
             system_card,
             text="System & Tray",
-            font=("Arial", 10, "bold"),
+            font=FONTS["label"],
             fg=self.colors["text"],
             bg=self.colors["mantle"]
         )
@@ -754,7 +754,7 @@ class SettingsDialog:
             system_card,
             text="Minimize to system tray",
             variable=self.minimize_to_tray_var,
-            font=("Arial", 9),
+            font=FONTS["body"],
             fg=self.colors["text"],
             bg=self.colors["mantle"],
             selectcolor=self.colors["surface0"],
@@ -770,7 +770,7 @@ class SettingsDialog:
             system_card,
             text="Auto-clean dummy files on exit",
             variable=self.auto_clean_var,
-            font=("Arial", 9),
+            font=FONTS["body"],
             fg=self.colors["text"],
             bg=self.colors["mantle"],
             selectcolor=self.colors["surface0"],
@@ -786,7 +786,7 @@ class SettingsDialog:
             system_card,
             text="Offer to open Discord if not running",
             variable=self.discord_auto_open_var,
-            font=("Arial", 9),
+            font=FONTS["body"],
             fg=self.colors["text"],
             bg=self.colors["mantle"],
             selectcolor=self.colors["surface0"],
@@ -798,7 +798,7 @@ class SettingsDialog:
         tk.Label(
             system_card,
             text="Default EXE creation path",
-            font=("Arial", 9),
+            font=FONTS["body"],
             fg=self.colors["text"],
             bg=self.colors["mantle"]
         ).pack(anchor="w", padx=12, pady=(6, 2))
@@ -806,8 +806,8 @@ class SettingsDialog:
         tk.Label(
             system_card,
             text="Leave empty to use app directory",
-            font=("Arial", 8),
-            fg=self.colors["subtext0"],
+            font=FONTS["body_small"],
+            fg=self.colors["text"],
             bg=self.colors["mantle"]
         ).pack(anchor="w", padx=12, pady=(0, 6))
         
@@ -819,23 +819,23 @@ class SettingsDialog:
         self.ent_exe_path = tk.Entry(
             path_frame,
             textvariable=self.exe_path_var,
-            font=("Arial", 9),
-            bg="#313244",
-            fg="#cdd6f4",
-            insertbackground="white",
+            font=FONTS["body"],
+            bg=self.colors["surface0"],
+            fg=self.colors["text"],
+            insertbackground=self.colors["text"],
             relief="flat",
             bd=0,
             highlightthickness=0,
         )
-        self.ent_exe_path.pack(side="left", fill="x", expand=True, padx=(0, 5))
+        self.ent_exe_path.pack(side="left", fill="x", expand=True, padx=(0, 5), ipady=4)
         
         btn_browse_path = tk.Button(
             path_frame,
             text="Browse",
             command=self._browse_exe_path,
-            bg="#45475a",
-            fg="#cdd6f4",
-            font=("Arial", 9),
+            bg=self.colors["surface0"],
+            fg=self.colors["text"],
+            font=FONTS["body"],
             relief="flat",
             cursor="hand2"
         )
@@ -845,7 +845,7 @@ class SettingsDialog:
         tk.Label(
             system_card,
             text="Data folder location",
-            font=("Arial", 9),
+            font=FONTS["body"],
             fg=self.colors["text"],
             bg=self.colors["mantle"]
         ).pack(anchor="w", padx=12, pady=(6, 2))
@@ -853,8 +853,8 @@ class SettingsDialog:
         tk.Label(
             system_card,
             text="Where settings, favorites, and data are stored",
-            font=("Arial", 8),
-            fg=self.colors["subtext0"],
+            font=FONTS["body_small"],
+            fg=self.colors["text"],
             bg=self.colors["mantle"]
         ).pack(anchor="w", padx=12, pady=(0, 6))
         
@@ -866,22 +866,46 @@ class SettingsDialog:
         self.ent_data_path = tk.Entry(
             data_path_frame,
             textvariable=self.data_path_var,
-            font=("Arial", 9),
-            bg="#313244",
-            fg="#cdd6f4",
-            insertbackground="white",
+            font=FONTS["body"],
+            bg=self.colors["surface0"],
+            fg=self.colors["text"],
+            insertbackground=self.colors["text"],
             relief="flat",
             bd=0,
         )
-        self.ent_data_path.pack(side="left", fill="x", expand=True, padx=(0, 5))
+        self.ent_data_path.pack(side="left", fill="x", expand=True, padx=(0, 5), ipady=4)
+        
+        # Add indicator for current data location
+        from core.path_resolver import get_data_dir
+        current_data_dir = get_data_dir()
+        self.lbl_data_location_indicator = tk.Label(
+            system_card,
+            text=f"Current: {current_data_dir}",
+            font=FONTS["body_small"],
+            fg=self.colors["green"],
+            bg=self.colors["mantle"],
+            wraplength=330,
+            justify="left"
+        )
+        self.lbl_data_location_indicator.pack(anchor="w", padx=12, pady=(0, 12))
+
+        # Both folder settings (EXE creation path and data folder) are read once
+        # during startup, so editing them here only takes effect after a restart.
+        tk.Label(
+            system_card,
+            text="Folder changes apply after restarting the app.",
+            font=FONTS["body_small"],
+            fg=self.colors["peach"],
+            bg=self.colors["mantle"]
+        ).pack(anchor="w", padx=12, pady=(0, 12))
         
         btn_browse_data_path = tk.Button(
             data_path_frame,
             text="Browse",
             command=self._browse_data_path,
-            bg="#45475a",
-            fg="#cdd6f4",
-            font=("Arial", 9),
+            bg=self.colors["surface0"],
+            fg=self.colors["text"],
+            font=FONTS["body"],
             relief="flat",
             cursor="hand2"
         )
@@ -905,7 +929,7 @@ class SettingsDialog:
         lbl_cat_header = tk.Label(
             cat_card,
             text="Cat Animation",
-            font=("Arial", 10, "bold"),
+            font=FONTS["label"],
             fg=self.colors["text"],
             bg=self.colors["mantle"]
         )
@@ -915,7 +939,7 @@ class SettingsDialog:
         lbl_cat = tk.Label(
             cat_card,
             text="Select cat character for dummy windows",
-            font=("Arial", 9),
+            font=FONTS["body"],
             fg=self.colors["text"],
             bg=self.colors["mantle"]
         )
@@ -926,6 +950,7 @@ class SettingsDialog:
         cat_internal_names = ["Cat-1", "Cat-2", "Cat-3", "Cat-4", "Cat-5", "Cat-6"]
         self.cat_display_to_internal = dict(zip(cat_options, cat_internal_names))
         self.cat_internal_to_display = dict(zip(cat_internal_names, cat_options))
+        self.internal_to_cat_display = self.cat_internal_to_display
         
         # Get current cat selection and convert to display name
         cat_internal = self.settings.get("dummy_cat_selection", "Cat-1")
@@ -948,7 +973,7 @@ class SettingsDialog:
                 cat_cell,
                 variable=self.cat_var,
                 value=cat_name,
-                font=("Arial", 9),
+                font=FONTS["body"],
                 fg=self.colors["text"],
                 bg=self.colors["mantle"],
                 selectcolor=self.colors["surface0"],
@@ -982,7 +1007,7 @@ class SettingsDialog:
                     image=cat_icon,
                     text=cat_name,
                     compound="left",
-                    font=("Arial", 9),
+                    font=FONTS["body"],
                     fg=self.colors["text"],
                     bg=self.colors["mantle"]
                 )
@@ -992,7 +1017,7 @@ class SettingsDialog:
                 cat_name_label = tk.Label(
                     cat_cell,
                     text=cat_name,
-                    font=("Arial", 9),
+                    font=FONTS["body"],
                     fg=self.colors["text"],
                     bg=self.colors["mantle"]
                 )
@@ -1013,7 +1038,7 @@ class SettingsDialog:
         lbl_alarm_header = tk.Label(
             alarm_card,
             text="Alarm Sound",
-            font=("Arial", 10, "bold"),
+            font=FONTS["label"],
             fg=self.colors["text"],
             bg=self.colors["mantle"]
         )
@@ -1063,7 +1088,7 @@ class SettingsDialog:
             text="Default beep",
             variable=self.alarm_type_var,
             value="default",
-            font=("Arial", 9),
+            font=FONTS["body"],
             fg=self.colors["text"],
             bg=self.colors["mantle"],
             selectcolor=self.colors["surface0"],
@@ -1077,7 +1102,7 @@ class SettingsDialog:
             text="Custom sound",
             variable=self.alarm_type_var,
             value="custom",
-            font=("Arial", 9),
+            font=FONTS["body"],
             fg=self.colors["text"],
             bg=self.colors["mantle"],
             selectcolor=self.colors["surface0"],
@@ -1095,10 +1120,10 @@ class SettingsDialog:
         self.ent_sound_path = tk.Entry(
             sound_frame,
             textvariable=self.alarm_sound_path_var,
-            font=("Arial", 9),
-            bg="#313244",
-            fg="#cdd6f4",
-            insertbackground="white",
+            font=FONTS["body"],
+            bg=self.colors["surface0"],
+            fg=self.colors["text"],
+            insertbackground=self.colors["text"],
             relief="flat",
             bd=0,
             highlightthickness=0,
@@ -1110,9 +1135,9 @@ class SettingsDialog:
             sound_frame,
             text="Browse",
             command=self._browse_alarm_sound,
-            font=("Arial", 9),
-            bg="#45475a",
-            fg="#cdd6f4",
+            font=FONTS["body"],
+            bg=self.colors["surface0"],
+            fg=self.colors["text"],
             relief="flat",
             cursor="hand2",
             state="disabled" if self.alarm_type_var.get() == "default" else "normal"
@@ -1126,7 +1151,7 @@ class SettingsDialog:
         lbl_vol = tk.Label(
             vol_frame,
             text="Volume:",
-            font=("Arial", 9),
+            font=FONTS["body"],
             fg=self.colors["text"],
             bg=self.colors["mantle"]
         )
@@ -1146,7 +1171,7 @@ class SettingsDialog:
         self.vol_display = tk.Label(
             vol_frame,
             text=f"{self.volume_var.get()}%",
-            font=("Arial", 9),
+            font=FONTS["body"],
             fg=self.colors["text"],
             bg=self.colors["mantle"],
             width=5
@@ -1157,9 +1182,9 @@ class SettingsDialog:
         btn_vol_up = tk.Button(
             vol_frame,
             text="+",
-            font=("Arial", 10, "bold"),
-            bg="#45475a",
-            fg="#cdd6f4",
+            font=FONTS["label"],
+            bg=self.colors["surface0"],
+            fg=self.colors["text"],
             relief="flat",
             cursor="hand2",
             width=3,
@@ -1171,9 +1196,9 @@ class SettingsDialog:
         btn_vol_down = tk.Button(
             vol_frame,
             text="-",
-            font=("Arial", 10, "bold"),
-            bg="#45475a",
-            fg="#cdd6f4",
+            font=FONTS["label"],
+            bg=self.colors["surface0"],
+            fg=self.colors["text"],
             relief="flat",
             cursor="hand2",
             width=3,
@@ -1195,8 +1220,8 @@ class SettingsDialog:
                 vol_frame,
                 image=volume_icon,
                 command=self._test_alarm_sound,
-                bg="#a6e3a1",
-                fg="#1e1e2e",
+                bg=self.colors["green"],
+                fg=self.colors["base"],
                 relief="flat",
                 cursor="hand2"
             )
@@ -1207,7 +1232,7 @@ class SettingsDialog:
         lbl_test = tk.Label(
             vol_frame,
             text="Test Sound",
-            font=("Arial", 9),
+            font=FONTS["body"],
             fg=self.colors["text"],
             bg=self.colors["mantle"],
             cursor="hand2"
@@ -1319,7 +1344,7 @@ class SettingsDialog:
                         self.window.after(250, lambda: winsound.Beep(1100, 200))
                         self.window.after(500, lambda: winsound.Beep(1320, 400))
         except Exception as e:
-            print(f"Error testing alarm sound: {e}")
+            logger.info(f"Error testing alarm sound: {e}")
 
     def _setup_updates_tab(self) -> None:
         """Setup the updates & about settings tab."""
@@ -1339,7 +1364,7 @@ class SettingsDialog:
         lbl_about_header = tk.Label(
             about_card,
             text="About",
-            font=("Arial", 10, "bold"),
+            font=FONTS["label"],
             fg=self.colors["text"],
             bg=self.colors["mantle"]
         )
@@ -1359,8 +1384,8 @@ class SettingsDialog:
         lbl_desc = tk.Label(
             about_card,
             text="A tool to manage Discord quest playtime",
-            font=("Arial", 9),
-            fg=self.colors["subtext0"],
+            font=FONTS["body"],
+            fg=self.colors["text"],
             bg=self.colors["mantle"]
         )
         lbl_desc.pack(anchor="center", pady=(0, 8))
@@ -1390,8 +1415,8 @@ class SettingsDialog:
             tk.Label(
                 about_card,
                 text="Click to check releases",
-                font=("Arial", 8),
-                fg=self.colors["subtext0"],
+                font=FONTS["body_small"],
+                fg=self.colors["text"],
                 bg=self.colors["mantle"],
                 cursor="hand2"
             ).pack(anchor="center", pady=(0, 12))
@@ -1400,7 +1425,7 @@ class SettingsDialog:
             tk.Label(
                 about_card,
                 text=f"GitHub: {GITHUB_RELEASES}",
-                font=("Arial", 9),
+                font=FONTS["body"],
                 fg=self.colors["blue"],
                 bg=self.colors["mantle"],
                 cursor="hand2",
@@ -1419,7 +1444,7 @@ class SettingsDialog:
         lbl_updates_header = tk.Label(
             updates_card,
             text="Updates",
-            font=("Arial", 10, "bold"),
+            font=FONTS["label"],
             fg=self.colors["text"],
             bg=self.colors["mantle"]
         )
@@ -1429,8 +1454,8 @@ class SettingsDialog:
         lbl_version = tk.Label(
             updates_card,
             text=f"v{APP_VERSION}",
-            font=("Arial", 9),
-            fg=self.colors["subtext0"],
+            font=FONTS["body"],
+            fg=self.colors["text"],
             bg=self.colors["mantle"],
             highlightthickness=0
         )
@@ -1443,7 +1468,7 @@ class SettingsDialog:
             command=self._check_for_updates,
             bg=self.colors["blue"],
             fg=self.colors["base"],
-            font=("Arial", 10, "bold"),
+            font=FONTS["label"],
             relief="flat",
             width=20,
             height=2,
@@ -1451,13 +1476,14 @@ class SettingsDialog:
         )
         btn_check.pack(anchor="center", pady=8)
         
-        # Update status label (centered)
+        # Update status label - starts empty: the version is already shown in the
+        # label above, and this line is filled in after "Check for Updates".
         self.lbl_update_status = tk.Label(
             updates_card,
-            text=f"You are using {APP_VERSION}",
+            text="",
             font=("Segoe UI", 9),
             bg=self.colors["mantle"],
-            fg=self.colors["subtext0"],
+            fg=self.colors["text"],
             wraplength=340,
             highlightthickness=0
         )
@@ -1465,7 +1491,7 @@ class SettingsDialog:
         
         # Auto-check for updates checkbox (centered)
         self.auto_check_updates_var = tk.BooleanVar(
-            value=self.settings.get("auto_check_updates", False)
+            value=self.settings.get("auto_check_updates", True)
         )
         cb_updates = tk.Checkbutton(
             updates_card,
@@ -1492,22 +1518,45 @@ class SettingsDialog:
             with urllib.request.urlopen(request, timeout=10) as response:
                 data = json.loads(response.read().decode())
                 latest_version = data["tag_name"].lstrip("v")
-                
-                if latest_version > APP_VERSION:
-                    self.lbl_update_status.config(
-                        text=f"Update available: v{latest_version}",
-                        fg=self.colors["green"]
-                    )
-                elif latest_version == APP_VERSION:
-                    self.lbl_update_status.config(
-                        text="You are using the latest version",
-                        fg=self.colors["green"]
-                    )
-                else:
-                    self.lbl_update_status.config(
-                        text=f"You are using a development version ({APP_VERSION})",
-                        fg=self.colors["yellow"]
-                    )
+
+                try:
+                    if not PACKAGING_AVAILABLE:
+                        raise RuntimeError("packaging not installed")
+                    current = _pkg_version.parse(APP_VERSION)
+                    latest = _pkg_version.parse(latest_version)
+
+                    if latest > current:
+                        self.lbl_update_status.config(
+                            text=f"Update available: v{latest_version}",
+                            fg=self.colors["green"]
+                        )
+                    elif latest == current:
+                        self.lbl_update_status.config(
+                            text="You are using the latest version",
+                            fg=self.colors["green"]
+                        )
+                    else:
+                        self.lbl_update_status.config(
+                            text=f"You are using a development version ({APP_VERSION})",
+                            fg=self.colors["yellow"]
+                        )
+                except Exception:
+                    # Fallback to string compare if version.parse fails
+                    if latest_version > APP_VERSION:
+                        self.lbl_update_status.config(
+                            text=f"Update available: v{latest_version}",
+                            fg=self.colors["green"]
+                        )
+                    elif latest_version == APP_VERSION:
+                        self.lbl_update_status.config(
+                            text="You are using the latest version",
+                            fg=self.colors["green"]
+                        )
+                    else:
+                        self.lbl_update_status.config(
+                            text=f"You are using a development version ({APP_VERSION})",
+                            fg=self.colors["yellow"]
+                        )
         except Exception as e:
             self.lbl_update_status.config(
                 text=f"Failed to check for updates: {str(e)}",
@@ -1520,7 +1569,7 @@ class SettingsDialog:
 
     def _set_multi_quest(self, limit: int) -> None:
         """Set multi-quest limit from preset button."""
-        self.multi_quest_var.set(limit)
+        self.multi_quest_var.set(str(limit))
 
     def _start_drag(self, event) -> None:
         """Start dragging the window."""
@@ -1533,12 +1582,193 @@ class SettingsDialog:
             y = self.window.winfo_y() + (event.y - self._drag_data["y"])
             self.window.geometry(f"+{x}+{y}")
 
+    def _on_window_close(self) -> None:
+        """Handle window close - auto-save settings."""
+        logger.info("Settings dialog closing - auto-saving")
+        self._save_settings_logic()
+        self.window.destroy()
+
     def _cancel_settings(self) -> None:
-        """Cancel settings changes without saving."""
-        logger.info("Cancel button clicked - discarding changes")
-        # Reload original settings
+        """Cancel settings changes with confirmation and close dialog."""
+        logger.info("Cancel button clicked")
+        
+        # Check if there are unsaved changes
+        has_changes = self._has_unsaved_changes()
+        
+        if has_changes:
+            from tkinter import messagebox
+            response = messagebox.askyesno(
+                "Discard Changes?",
+                "You have unsaved changes. Are you sure you want to discard them?",
+                icon="warning"
+            )
+            if not response:
+                logger.info("User cancelled - keeping dialog open")
+                return
+        
+        # Reload original settings and close
         self._reload_original_settings()
-        logger.info("Reloaded original settings")
+        logger.info("Reloaded original settings and closing dialog")
+        self.window.destroy()
+    
+    def _has_unsaved_changes(self) -> bool:
+        """Check if there are unsaved changes in the settings dialog.
+        
+        Returns:
+            True if there are unsaved changes, False otherwise
+        """
+        # Check theme change
+        if self.theme_var.get() != self.settings.get("theme"):
+            return True
+        
+        # Check duration
+        if self._read_int(self.duration_var, self.settings.get("custom_duration", 15)) != self.settings.get("custom_duration"):
+            return True
+        
+        # Check booleans
+        if self.remember_duration_var.get() != self.settings.get("remember_duration"):
+            return True
+        if self.minimize_to_tray_var.get() != self.settings.get("minimize_to_tray"):
+            return True
+        if self.auto_clean_var.get() != self.settings.get("auto_clean_on_exit"):
+            return True
+        if self.discord_auto_open_var.get() != self.settings.get("discord_auto_open"):
+            return True
+        if self._read_int(self.multi_quest_var, self.settings.get("multi_quest_limit", 3)) != self.settings.get("multi_quest_limit"):
+            return True
+        if self.auto_check_updates_var.get() != self.settings.get("auto_check_updates"):
+            return True
+        
+        # Check paths
+        if self.exe_path_var.get() != self.settings.get("exe_creation_path"):
+            return True
+        if self.data_path_var.get() != self.settings.get("data_folder_path"):
+            return True
+        
+        # Check dummy settings
+        if self.cat_var.get() != self.internal_to_cat_display.get(self.settings.get("dummy_cat_selection")):
+            return True
+        if self.alarm_enabled_var.get() != self.settings.get("dummy_alarm_enabled"):
+            return True
+        if self.alarm_type_var.get() != self.settings.get("dummy_alarm_type"):
+            return True
+        if self.alarm_sound_path_var.get() != self.settings.get("dummy_alarm_sound_path"):
+            return True
+        if self.volume_var.get() != self.settings.get("dummy_alarm_volume"):
+            return True
+        
+        # Check custom colors if custom theme
+        if self.theme_var.get() == "custom":
+            for color_key, color_var in self.color_vars.items():
+                if isinstance(color_var, tk.StringVar):
+                    current = color_var.get()
+                    saved = self.settings.get(f"custom_{color_key}")
+                    if current != saved:
+                        return True
+        
+        return False
+    
+    def _apply_settings(self) -> None:
+        """Apply settings without closing the dialog."""
+        logger.info("Apply button clicked - saving without closing")
+        
+        # Disable apply button to prevent double-clicks
+        if hasattr(self, 'btn_apply'):
+            self.btn_apply.config(state="disabled", text="Applying...")
+        
+        # Reuse the save logic
+        self._save_settings_logic()
+        
+        # Re-enable apply button with feedback
+        if hasattr(self, 'btn_apply'):
+            self.btn_apply.config(state="normal", text="Applied!")
+            # Reset text after 1 second
+            self.window.after(1000, lambda: self.btn_apply.config(text="Apply"))
+        
+        logger.info("Settings applied successfully")
+    
+    def _save_settings_logic(self) -> None:
+        """Shared logic for saving settings (used by Apply and Save & Close)."""
+        custom_colors = {}
+        if self.theme_var.get() == "custom":
+            for color_key, color_var in self.color_vars.items():
+                if isinstance(color_var, tk.StringVar):
+                    custom_colors[color_key] = color_var.get()
+            logger.debug(f"Collected {len(custom_colors)} custom colors")
+            
+            mocha_file = os.path.join(os.path.dirname(__file__), "..", "core", "themes", "mocha.json")
+            mocha_colors = {}
+            try:
+                with open(mocha_file, "r") as f:
+                    theme_data = json.load(f)
+                    mocha_colors = theme_data.get("colors", {})
+            except Exception as e:
+                logger.error(f"Failed to load mocha.json: {e}")
+                mocha_colors = {"base": "#1e1e2e", "mantle": "#181825"}
+            
+            complete_custom_colors = mocha_colors.copy()
+            complete_custom_colors.update(custom_colors)
+            custom_colors = complete_custom_colors
+            logger.debug(f"Merged with mocha defaults, now have {len(custom_colors)} total colors")
+        
+        new_settings = {
+            "theme": self.theme_var.get(),
+            "custom_duration": self._read_int(
+                self.duration_var, self.settings.get("custom_duration", 15), minimum=1
+            ),
+            "remember_duration": self.remember_duration_var.get(),
+            "minimize_to_tray": self.minimize_to_tray_var.get(),
+            "auto_clean_on_exit": self.auto_clean_var.get(),
+            "discord_auto_open": self.discord_auto_open_var.get(),
+            "multi_quest_limit": self._read_int(
+                self.multi_quest_var, self.settings.get("multi_quest_limit", 3), minimum=0
+            ),
+            "auto_check_updates": self.auto_check_updates_var.get(),
+            "dummy_cat_selection": self.cat_display_to_internal.get(self.cat_var.get(), "Cat-1"),
+            "dummy_alarm_enabled": self.alarm_enabled_var.get(),
+            "dummy_alarm_type": self.alarm_type_var.get(),
+            "dummy_alarm_sound_path": self.alarm_sound_path_var.get(),
+            "dummy_alarm_volume": self.volume_var.get(),
+            "exe_creation_path": self.exe_path_var.get(),
+            "data_folder_path": self.data_path_var.get(),
+        }
+        
+        if self.theme_var.get() == "custom" and custom_colors:
+            for color_key, color_value in custom_colors.items():
+                new_settings[f"custom_{color_key}"] = color_value
+            logger.debug(f"Added {len(custom_colors)} custom colors to new_settings")
+        
+        logger.debug(f"Created new_settings dict with {len(new_settings)} keys")
+        
+        theme_changed = new_settings["theme"] != self.settings.get("theme")
+        is_custom_theme = new_settings["theme"] == "custom"
+        logger.debug(f"Theme changed: {theme_changed}, Is custom theme: {is_custom_theme}")
+        
+        if self.on_theme_change and (theme_changed or is_custom_theme):
+            logger.info("Calling theme change callback")
+            if is_custom_theme:
+                self.on_theme_change(new_settings["theme"], custom_colors)
+            else:
+                self.on_theme_change(new_settings["theme"])
+        
+        logger.info("Calling on_save callback")
+        pointer_ok = self.on_save(new_settings)
+
+        # The folder setting is also written to data_location.json next to the
+        # program. If that file cannot be written (read-only install folder),
+        # the setting looks applied but the next launch falls back silently.
+        if new_settings.get("data_folder_path", "").strip() and pointer_ok is False:
+            messagebox.showwarning(
+                "Folder setting could not be saved",
+                "The data folder was saved, but the app could not write "
+                "data_location.json next to the program.\n\n"
+                "The app will fall back to its default folder on the next launch. "
+                "Move the app to a writable folder or choose a different data folder.",
+                parent=self.window,
+            )
+
+        self.settings = new_settings
+        logger.info("Settings saved successfully")
 
     def update_colors(self, colors: dict) -> None:
         """Update colors when theme changes.
@@ -1549,10 +1779,28 @@ class SettingsDialog:
         self.colors = colors
         self.window.config(bg=colors["base"])
         
+        # Update button colors to use theme colors
+        if hasattr(self, 'btn_cancel'):
+            self.btn_cancel.update_colors(
+                base_color=colors["red"],
+                dark_color=darken_color(self.colors["red"], 0.4),
+                fg_color=get_contrast_color(self.colors["red"])
+            )
+        if hasattr(self, 'btn_apply'):
+            self.btn_apply.update_colors(
+                base_color=colors["blue"],
+                dark_color=darken_color(self.colors["blue"], 0.3),
+                fg_color=get_contrast_color(self.colors["blue"])
+            )
+        
         # Optimized color update - only update widgets that need theme changes
         def update_widget(widget):
             try:
-                if not hasattr(widget, 'config'):
+                if widget is None or not hasattr(widget, 'config'):
+                    return
+                
+                # Additional check: ensure widget is a valid Tkinter widget
+                if not hasattr(widget, 'winfo_children'):
                     return
                 
                 widget_type = type(widget)
@@ -1602,15 +1850,15 @@ class SettingsDialog:
                         pass
                 
                 # Update foreground for text widgets
-                if widget_type in (tk.Label, tk.Button):
+                if widget_type in (tk.Label, tk.Button, tk.Checkbutton, tk.Radiobutton):
                     try:
                         current_fg = widget.cget("fg")
                         if current_fg and current_fg != "":
                             fg_map = {
                                 # Mocha text colors
                                 "#cdd6f4": colors["text"],
-                                "#a6adc8": colors["subtext0"],
-                                "#bac2de": colors["subtext1"],
+                                "#a6adc8": colors["text"],
+                                "#bac2de": colors["text"],
                                 "#f5e0dc": colors["overlay2"],
                                 # Mocha accent colors
                                 "#f38ba8": colors["red"],
@@ -1627,8 +1875,8 @@ class SettingsDialog:
                                 "#f2cdcd": colors["flamingo"],
                                 # Latte text colors
                                 "#202231": colors["text"],
-                                "#4c4f69": colors["subtext0"],
-                                "#5c5f77": colors["subtext1"],
+                                "#4c4f69": colors["text"],
+                                "#5c5f77": colors["text"],
                                 # Latte accent colors
                                 "#d20f39": colors["red"],
                                 "#fe640b": colors["peach"],
@@ -1645,29 +1893,76 @@ class SettingsDialog:
                             }
                             if current_fg in fg_map:
                                 widget.config(fg=fg_map[current_fg])
+                            else:
+                                # Always update to text color for better readability
+                                widget.config(fg=colors["text"])
                     except Exception:
                         pass
                 
-                # Update specific widget properties
-                if widget_type in (tk.Checkbutton, tk.Radiobutton):
-                    try:
-                        widget.config(selectcolor=colors["surface0"], activebackground=colors["mantle"])
-                    except Exception:
-                        pass
-                
-                if widget_type == tk.Entry:
-                    try:
-                        widget.config(insertbackground=colors["text"])
-                    except Exception:
-                        pass
+                # Update selectbackground/selectforeground for listboxes and radiobuttons
+                try:
+                    if 'selectbackground' in widget.keys():
+                        widget.config(selectbackground=colors["mauve"])
+                    if 'selectforeground' in widget.keys():
+                        widget.config(selectforeground=colors["base"])
+                    if 'selectcolor' in widget.keys():
+                        widget.config(selectcolor=colors["surface2"])
+                    if 'activebackground' in widget.keys():
+                        widget.config(activebackground=colors["surface0"])
+                    if 'activeforeground' in widget.keys():
+                        widget.config(activeforeground=colors["text"])
+                except Exception:
+                    pass
                 
                 # Recursively update children
-                for child in widget.winfo_children():
-                    update_widget(child)
+                try:
+                    for child in widget.winfo_children():
+                        update_widget(child)
+                except Exception:
+                    pass
             except Exception:
                 pass
         
-        update_widget(self.window)
+        if self.window:
+            update_widget(self.window)
+        
+        # Update ttk.Notebook style to match theme
+        try:
+            style = ttk.Style()
+            style.theme_use('default')
+            style.configure('TNotebook', background=colors["base"])
+            style.configure('TNotebook.Tab',
+                          background=colors["mantle"],
+                          foreground=colors["text"],
+                          borderwidth=0,
+                          focuscolor=colors["base"],
+                          padding=[12, 8])
+            style.map('TNotebook.Tab',
+                     background=[('selected', colors["surface"])],
+                     foreground=[('selected', colors["text"])])
+        except Exception as e:
+            logger.info(f"Warning: Failed to update ttk.Notebook style: {e}")
+        
+        # Direct updates for Checkbutton and Radiobutton widgets to ensure visibility
+        def update_check_radio(widget):
+            try:
+                if widget is None:
+                    return
+                if isinstance(widget, (tk.Checkbutton, tk.Radiobutton)):
+                    widget.config(
+                        fg=colors["text"],
+                        bg=colors["mantle"],
+                        selectcolor=colors["surface2"],
+                        activebackground=colors["surface0"],
+                        activeforeground=colors["text"]
+                    )
+                for child in widget.winfo_children():
+                    update_check_radio(child)
+            except Exception:
+                pass
+        
+        if self.window:
+            update_check_radio(self.window)
 
     def _reload_original_settings(self) -> None:
         """Reload original settings values into the dialog."""
@@ -1677,7 +1972,7 @@ class SettingsDialog:
         self.minimize_to_tray_var.set(self.settings.get("minimize_to_tray", True))
         self.auto_clean_var.set(self.settings.get("auto_clean_on_exit", True))
         self.discord_auto_open_var.set(self.settings.get("discord_auto_open", True))
-        self.multi_quest_var.set(self.settings.get("multi_quest_limit", 5))
+        self.multi_quest_var.set(str(self.settings.get("multi_quest_limit", 0)))
         self.auto_check_updates_var.set(self.settings.get("auto_check_updates", True))
         
         # Convert internal cat name to display name for UI
@@ -1692,84 +1987,3 @@ class SettingsDialog:
                 if saved_color:
                     color_var.set(saved_color)
 
-    def _save_settings(self) -> None:
-        """Save settings without closing dialog."""
-        logger.info("Save button clicked - starting save process")
-        
-        # Disable save button to prevent double-clicks
-        if hasattr(self, 'btn_save'):
-            self.btn_save.config(state="disabled", text="Saving...")
-        
-        custom_colors = {}
-        if self.theme_var.get() == "custom":
-            for color_key, color_var in self.color_vars.items():
-                # Only save StringVar values, skip Entry widget references
-                if isinstance(color_var, tk.StringVar):
-                    custom_colors[color_key] = color_var.get()
-            logger.debug(f"Collected {len(custom_colors)} custom colors")
-            
-            # Merge custom colors with mocha defaults for complete palette
-            import json
-            import os
-            mocha_file = os.path.join(os.path.dirname(__file__), "..", "core", "themes", "mocha.json")
-            mocha_colors = {}
-            try:
-                with open(mocha_file, "r") as f:
-                    theme_data = json.load(f)
-                    mocha_colors = theme_data.get("colors", {})
-            except Exception as e:
-                logger.error(f"Failed to load mocha.json: {e}")
-                mocha_colors = {"base": "#1e1e2e", "mantle": "#181825"}
-            
-            complete_custom_colors = mocha_colors.copy()
-            complete_custom_colors.update(custom_colors)
-            custom_colors = complete_custom_colors
-            logger.debug(f"Merged with mocha defaults, now have {len(custom_colors)} total colors")
-        
-        new_settings = {
-            "theme": self.theme_var.get(),
-            "custom_duration": int(self.duration_var.get()),
-            "remember_duration": self.remember_duration_var.get(),
-            "minimize_to_tray": self.minimize_to_tray_var.get(),
-            "auto_clean_on_exit": self.auto_clean_var.get(),
-            "discord_auto_open": self.discord_auto_open_var.get(),
-            "multi_quest_limit": int(self.multi_quest_var.get()),
-            "auto_check_updates": self.auto_check_updates_var.get(),
-            "dummy_cat_selection": self.cat_display_to_internal.get(self.cat_var.get(), "Cat-1"),
-            "dummy_alarm_enabled": self.alarm_enabled_var.get(),
-            "dummy_alarm_type": self.alarm_type_var.get(),
-            "dummy_alarm_sound_path": self.alarm_sound_path_var.get(),
-            "dummy_alarm_volume": self.volume_var.get(),
-            "exe_creation_path": self.exe_path_var.get(),
-            "data_folder_path": self.data_path_var.get(),
-        }
-        
-        # Add custom colors to settings if custom theme is selected
-        if self.theme_var.get() == "custom" and custom_colors:
-            for color_key, color_value in custom_colors.items():
-                new_settings[f"custom_{color_key}"] = color_value
-            logger.debug(f"Added {len(custom_colors)} custom colors to new_settings")
-        
-        logger.debug(f"Created new_settings dict with {len(new_settings)} keys")
-        
-        theme_changed = new_settings["theme"] != self.settings.get("theme")
-        is_custom_theme = new_settings["theme"] == "custom"
-        logger.debug(f"Theme changed: {theme_changed}, Is custom theme: {is_custom_theme}")
-        
-        if self.on_theme_change and (theme_changed or is_custom_theme):
-            logger.info("Calling theme change callback")
-            if is_custom_theme:
-                self.on_theme_change(new_settings["theme"], custom_colors)
-            else:
-                self.on_theme_change(new_settings["theme"])
-        
-        logger.info("Calling on_save callback")
-        self.on_save(new_settings)
-        
-        # Update local settings copy
-        self.settings = new_settings
-        logger.info("Settings saved successfully")
-        
-        # Re-enable save button
-        if hasattr(self, 'btn_save'):
-            self.btn_save.config(state="normal", text="Save Settings")

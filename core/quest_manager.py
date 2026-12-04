@@ -19,52 +19,23 @@ class QuestManager:
         self.custom_data_dir = custom_data_dir
 
     def set_selected_game(self, game_name: str, exe_name: str) -> None:
-        """Set the currently selected game.
-        
-        Args:
-            game_name: Name of the game
-            exe_name: Name of the executable
-        """
+        """Set the currently selected game."""
         self.selected_game = (game_name, exe_name)
 
     def get_selected_game(self) -> Optional[Tuple[str, str]]:
-        """Get the currently selected game.
-        
-        Returns:
-            Tuple of (game_name, exe_name) or None
-        """
+        """Get the currently selected game."""
         return self.selected_game
 
-    def get_quest_id(self) -> str:
-        """Get the quest ID.
-        
-        Returns:
-            Quest ID string
-        """
-        return self.quest_id
-
     def set_custom_duration(self, duration_minutes: int) -> None:
-        """Set custom duration for this quest.
-        
-        Args:
-            duration_minutes: Duration in minutes
-        """
+        """Set custom duration for this quest."""
         self.custom_duration = duration_minutes
 
     def get_custom_duration(self) -> Optional[int]:
-        """Get custom duration for this quest.
-        
-        Returns:
-            Duration in minutes or None
-        """
+        """Get custom duration for this quest."""
         return self.custom_duration
 
     def start_quest(self) -> bool:
-        """Start the quest.
-        
-        Returns:
-            True if quest started successfully
-        """
+        """Start the quest."""
         if self.is_running:
             return False
 
@@ -113,7 +84,7 @@ class QuestManager:
 
     def get_base_directory(self) -> str:
         """Get the base directory for the application.
-        
+
         Returns:
             Base directory path
         """
@@ -121,13 +92,5 @@ class QuestManager:
             return self.custom_data_dir
         if getattr(sys, "frozen", False):
             return os.path.dirname(sys.executable)
-        return os.path.dirname(os.path.abspath(__file__))
-
-    def cleanup_fake_exe(self) -> None:
-        """Remove the fake executable file."""
-        if self.fake_exe_path and os.path.exists(self.fake_exe_path):
-            try:
-                os.remove(self.fake_exe_path)
-            except OSError:
-                pass
-            self.fake_exe_path = None
+        # quest_manager.py lives in core/; project root is one level up
+        return os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

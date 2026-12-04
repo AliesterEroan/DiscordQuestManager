@@ -372,7 +372,7 @@
     </div>
 
     <div class="header-container">
-        <img src="discord.png" alt="Discord Icon" class="discord-spin-icon" id="discordLogo" title="Click me for a flip!">
+        <img src="./discord.png" alt="Discord Icon" class="discord-spin-icon" id="discordLogo" title="Click me for a flip!">
         <h1 data-key="main_title">Discord Quest Manager - Help Guide</h1>
     </div>
     
@@ -389,23 +389,23 @@
         </div>
         <div class="step searchable" data-key="step_2">
             <span class="step-number">2.</span> <strong>⏳ Wait for Database Loading</strong><br>
-            The app will load the games database from Discord's API. Wait until you see "● DATABASE READY" with the number of registered games.
+            The app loads the games database from Discord's API. Wait until the status line shows "Database Ready — 25,547 games" with the number of registered games.
         </div>
         <div class="step searchable" data-key="step_3">
             <span class="step-number">3.</span> <strong>🔍 Search for Games</strong><br>
-            Use the search bar at the top to find the game you want to emulate. Type the game name and select it from the dropdown.
+            Type at least 2 characters in the search bar at the top. A dropdown shows up to 10 matching games from the database.
         </div>
         <div class="step searchable" data-key="step_4">
             <span class="step-number">4.</span> <strong>➕ Add to Queue</strong><br>
-            Double-click on the searched game to add it to your quest queue. You can add multiple games to the queue.
+            Click a result in the dropdown to add it to your quest queue. You can add multiple games to the queue.
         </div>
         <div class="step searchable" data-key="step_5">
             <span class="step-number">5.</span> <strong>📁 Create Custom Folder (Optional)</strong><br>
-            Click the "+" button next to a queued game to create a custom folder on your desktop where the fake executable will be created.
+            Click the "+" button next to a queued game to create a folder named after the game on your Desktop; the dummy executable will be created there instead.
         </div>
         <div class="step searchable" data-key="step_6">
             <span class="step-number">6.</span> <strong>▶️ Start Quests</strong><br>
-            Click the "Start Quests" (Start Quests) button to begin the emulation process. Check the boxes next to games you want to run.
+            Tick the boxes next to the games you want to run, then click "Start Quests (N)". The number in the label is the number of ticked games.
         </div>
     </div>
 
@@ -414,24 +414,25 @@
         <div class="feature-box searchable">
             <div class="feature-title" data-key="sidebar_title">📋 Sidebar (Left Panel)</div>
             <ul data-key="sidebar_list">
-                <li><span class="emoji">⭐</span><strong>Favorites (Favorites):</strong> Quick access to your favorite games - add games you use frequently</li>
-                <li><span class="emoji">🕐</span><strong>Recent (Recent):</strong> Recently used games for quick access - shows last 10 games</li>
-                <li><span class="emoji">🧹</span><strong>Clean All Data (Clean All Data):</strong> Removes all dummy executables, favorites, and recent items</li>
-                <li><span class="emoji">⚙️</span><strong>Settings (Settings):</strong> Configure app preferences and themes</li>
-                <li><span class="emoji">❓</span><strong>Help (Help):</strong> Opens this help page</li>
+                <li><span class="emoji">⭐</span><strong>Favorites:</strong> Quick access to games you add as favorites</li>
+                <li><span class="emoji">🕐</span><strong>Recent:</strong> The last 10 games you started a quest for</li>
+                <li><span class="emoji">❓</span><strong>Help / Open Help Guide:</strong> Opens this help page</li>
+                <li><span class="emoji">🧹</span><strong>Clean All Data:</strong> Removes the dummy executables the app created and clears favorites and recent items. Queue rows stay, and a folder that still holds your own files is kept</li>
+                <li><span class="emoji">⚙️</span><strong>Settings:</strong> Configure quests, theme, tray, dummy window and updates</li>
             </ul>
         </div>
         
         <div class="feature-box searchable">
             <div class="feature-title" data-key="main_area_title">🎯 Main Content Area</div>
             <ul data-key="main_area_list">
-                <li><span class="emoji">🔍</span><strong>Search Bar:</strong> Search and select games from the database</li>
-                <li><span class="emoji">📝</span><strong>Queue Display:</strong> Shows games currently queued for emulation with checkboxes</li>
-                <li><span class="emoji">➕</span><strong>+ Button:</strong> Creates a custom folder on desktop for the queued game's executable</li>
-                <li><span class="emoji">📍</span><strong>Location Icon:</strong> Opens the custom folder in file explorer (if folder was created)</li>
-                <li><span class="emoji">⏱️</span><strong>Timer:</strong> Shows remaining time for the current quest</li>
-                <li><span class="emoji">📊</span><strong>Progress Bar:</strong> Visual progress indicator</li>
-                <li><span class="emoji">📡</span><strong>Status:</strong> Shows current emulation status</li>
+                <li><span class="emoji">🔍</span><strong>Search Bar:</strong> Type at least 2 characters, then click a result to queue that game</li>
+                <li><span class="emoji">📋</span><strong>TARGET EXECUTABLES:</strong> Header over the queue rows, with the ticked count (for example "2 Selected") on the right</li>
+                <li><span class="emoji">✅</span><strong>Queue Rows:</strong> One row per queued game, with a checkbox that decides whether Start runs it</li>
+                <li><span class="emoji">➕</span><strong>+ Button:</strong> Creates a folder named after the game on the Desktop and writes the dummy executable there</li>
+                <li><span class="emoji">📍</span><strong>Location Icon:</strong> Opens that folder in File Explorer</li>
+                <li><span class="emoji">⏱️</span><strong>Timer:</strong> Remaining time for the running quest, in a fixed-width slot</li>
+                <li><span class="emoji">📊</span><strong>Progress Bar and Status:</strong> Visual progress and the current state ("EMULATING: &lt;exe&gt;", "N Quests Ready")</li>
+                <li><span class="emoji">▶️</span><strong>Start Quests (N) / Stop All Quests:</strong> Starts the ticked games, or stops every running quest</li>
             </ul>
         </div>
     </div>
@@ -439,35 +440,50 @@
     <h2 data-key="sec_settings">⚙️ Settings Explained</h2>
     <div class="section-content">
         <div class="feature-box searchable">
-            <div class="feature-title" data-key="tab_general">🎨 General Tab (General)</div>
-            <ul data-key="list_general">
-                <li><span class="emoji">🌈</span><strong>Theme (Theme):</strong> Choose between different color themes (Mocha, Latte, Frappe, Macchiato, or Custom)</li>
-                <li><span class="emoji">⏰</span><strong>Quest Duration:</strong> Set how long each quest runs (default: 15 minutes)</li>
-                <li><span class="emoji">💾</span><strong>Remember Duration:</strong> Save your custom duration preference</li>
-                <li><span class="emoji">🔔</span><strong>Minimize to Tray:</strong> Minimize app to system tray instead of taskbar</li>
-                <li><span class="emoji">🧹</span><strong>Auto Clean on Exit:</strong> Automatically clean dummy files when closing the app</li>
-                <li><span class="emoji">🎮</span><strong>Multi-Quest Limit:</strong> Set maximum number of simultaneous quests (0 = unlimited)</li>
-                <li><span class="emoji">💬</span><strong>Discord Auto-Open:</strong> Offer to open Discord if not running</li>
+            <div class="feature-title" data-key="tab_theme">🎨 Theme Tab</div>
+            <ul data-key="list_theme">
+                <li><span class="emoji">🌙</span><strong>Theme Presets:</strong> Mocha (dark) and Latte (light), plus a Custom preset</li>
+                <li><span class="emoji">☀️</span><strong>Custom Colors:</strong> The color pickers appear only when Custom is selected</li>
+                <li><span class="emoji">👁️</span><strong>Preview:</strong> Picking a theme previews it; Apply (or Save &amp; Close) keeps it and Cancel restores the old one</li>
             </ul>
         </div>
         
         <div class="feature-box searchable">
-            <div class="feature-title" data-key="tab_dummy">🐱 Dummy Window Tab (Dummy Window)</div>
-            <ul data-key="list_dummy">
-                <li><span class="emoji">🐱</span><strong>Cat Animation:</strong> Choose which cat animation to display in the dummy window (Cat-1 through Cat-6)</li>
-                <li><span class="emoji">🔊</span><strong>Alarm Sound:</strong> Enable/disable victory sound when quest completes</li>
-                <li><span class="emoji">🎵</span><strong>Alarm Type:</strong> Choose between default beep or custom sound</li>
-                <li><span class="emoji">📂</span><strong>Custom Sound Path:</strong> Select your own sound file for the alarm</li>
-                <li><span class="emoji">🔉</span><strong>Volume:</strong> Adjust the volume of the custom alarm sound (0-100%)</li>
+            <div class="feature-title" data-key="tab_quest">⏱️ Quest Tab</div>
+            <ul data-key="list_quest">
+                <li><span class="emoji">⏰</span><strong>Quest Duration:</strong> Presets of 5, 10, 15 or 30 minutes, or type your own (minimum 1, default 15)</li>
+                <li><span class="emoji">💾</span><strong>Remember last used duration:</strong> Reuses your last duration for the next quest</li>
+                <li><span class="emoji">🎮</span><strong>Concurrency Limits:</strong> Maximum simultaneous quests - presets 1, 2, 3, 5, or 0 for unlimited</li>
             </ul>
         </div>
         
         <div class="feature-box searchable">
-            <div class="feature-title" data-key="tab_system">🖥️ System Tab (System)</div>
+            <div class="feature-title" data-key="tab_system">🖥️ System Tab</div>
             <ul data-key="list_system">
-                <li><span class="emoji">🔄</span><strong>Auto Check Updates:</strong> Automatically check for new versions on startup</li>
-                <li><span class="emoji">📁</span><strong>Default EXE Creation Path:</strong> Choose where fake executables are created</li>
-                <li><span class="emoji">💾</span><strong>Data Folder Location:</strong> Choose where settings and data are stored</li>
+                <li><span class="emoji">🔔</span><strong>Minimize to system tray:</strong> Send the app to the tray instead of the taskbar</li>
+                <li><span class="emoji">🧹</span><strong>Auto-clean dummy files on exit:</strong> Remove the dummy executables when the app closes</li>
+                <li><span class="emoji">💬</span><strong>Offer to open Discord if not running:</strong> Prompt to launch Discord when a quest starts</li>
+                <li><span class="emoji">📁</span><strong>Default EXE creation path:</strong> Where dummy executables are created (empty = app directory)</li>
+                <li><span class="emoji">💾</span><strong>Data folder location:</strong> Where settings, favorites and data are stored - folder changes apply after restarting the app</li>
+            </ul>
+        </div>
+        
+        <div class="feature-box searchable">
+            <div class="feature-title" data-key="tab_dummy">🐱 Dummy Tab</div>
+            <ul data-key="list_dummy">
+                <li><span class="emoji">🐱</span><strong>Cat Animation:</strong> The cat shown in the dummy window - Chestnut, Midnight, Misty, Pebble, Fluffy or Salva</li>
+                <li><span class="emoji">🔊</span><strong>Alarm Sound:</strong> Toggle the alarm at the end of a quest on or off</li>
+                <li><span class="emoji">🎵</span><strong>Alarm Type:</strong> The default beep, or Browse to a custom sound file</li>
+                <li><span class="emoji">🔉</span><strong>Volume:</strong> Custom alarm volume, with Test Sound to preview it</li>
+            </ul>
+        </div>
+        
+        <div class="feature-box searchable">
+            <div class="feature-title" data-key="tab_about">ℹ️ About Tab</div>
+            <ul data-key="list_about">
+                <li><span class="emoji">🏷️</span><strong>Version:</strong> The running version (v1.2.1)</li>
+                <li><span class="emoji">🔗</span><strong>GitHub icon:</strong> Opens the releases page where new builds are published</li>
+                <li><span class="emoji">🔄</span><strong>Check for Updates:</strong> Checks for a newer release; it can also check automatically on startup</li>
             </ul>
         </div>
     </div>
@@ -483,6 +499,22 @@
                 <li><span class="emoji">⏱️</span> After the timer completes, the dummy window closes</li>
                 <li><span class="emoji">🧹</span> The fake executable is cleaned up (if auto-clean is enabled)</li>
             </ol>
+        </div>
+    </div>
+
+    <h2 data-key="sec_new_features">✨ New in v1.2.1</h2>
+    <div class="section-content">
+        <div class="highlight searchable" data-key="new_release">
+            <span class="emoji">🛠️</span><strong>Reliability release:</strong> no new features. The app now installs and launches on a clean machine, and the destructive actions are narrowed.
+        </div>
+        <div class="highlight searchable" data-key="new_layout">
+            <span class="emoji">📐</span><strong>Footer and window layout:</strong> the Start button is no longer clipped at the default width, the footer no longer jumps when a quest starts, and a saved position from a monitor that is no longer attached is pulled back on screen.
+        </div>
+        <div class="highlight searchable" data-key="new_cleanup">
+            <span class="emoji">🧹</span><strong>Safer Clean All Data:</strong> it asks first, deletes only the dummy executables the app created, keeps a folder that still holds your own files, and leaves the queue rows in place.
+        </div>
+        <div class="highlight searchable" data-key="new_path_settings">
+            <span class="emoji">⚙️</span><strong>Settings and data folder:</strong> a non-numeric duration or quest limit no longer crashes the dialog, the footer names the data folder actually in use, and a failed data-folder change shows a warning instead of "Applied!".
         </div>
     </div>
 
@@ -510,7 +542,7 @@
             <ul data-key="tb_dummy_list">
                 <li>Check if your antivirus is blocking the app</li>
                 <li>Run the application as administrator</li>
-                <li>Check the debug.log file for errors</li>
+                <li>Check <code>log\app.log</code> in your data folder - the startup error dialog shows the full path</li>
             </ul>
         </div>
         
@@ -567,7 +599,7 @@
     </div>
     
     <p style="margin-top: 30px; color: var(--text-sub); font-size: 0.9em; text-align: center;">
-        <strong data-key="version_lbl">Version:</strong> 1.1.0 | <strong data-key="author_lbl">Author:</strong> Aliester Eroan
+        <strong data-key="version_lbl">Version:</strong> 1.2.1 | <strong data-key="author_lbl">Author:</strong> Aliester Eroan
     </p>
 
     <button id="topBtn" onclick="scrollToTop()">▲</button>
@@ -580,50 +612,58 @@
                 what_is_app: "<strong>🎯 What is Discord Quest Manager?</strong><br>Discord Quest Manager is a tool that helps you complete Discord quests by emulating game processes. It creates fake game executables that Discord can detect, allowing you to earn rewards without actually playing the games.",
                 sec_getting_started: "🚀 Getting Started",
                 step_1: '<span class="step-number">1.</span> <strong>📱 Launch the Application</strong><br>Run DiscordQuestManager.exe to start the application.',
-                step_2: '<span class="step-number">2.</span> <strong>⏳ Wait for Database Loading</strong><br>The app will load the games database from Discord\'s API. Wait until you see "● DATABASE READY" with the number of registered games.',
-                step_3: '<span class="step-number">3.</span> <strong>🔍 Search for Games</strong><br>Use the search bar at the top to find the game you want to emulate. Type the game name and select it from the dropdown.',
-                step_4: '<span class="step-number">4.</span> <strong>➕ Add to Queue</strong><br>Double-click on the searched game to add it to your quest queue. You can add multiple games to the queue.',
-                step_5: '<span class="step-number">5.</span> <strong>📁 Create Custom Folder (Optional)</strong><br>Click the "+" button next to a queued game to create a custom folder on your desktop where the fake executable will be created.',
-                step_6: '<span class="step-number">6.</span> <strong>▶️ Start Quests</strong><br>Click the "Start Quests" (Start Quests) button to begin the emulation process. Check the boxes next to games you want to run.',
+                step_2: '<span class="step-number">2.</span> <strong>⏳ Wait for Database Loading</strong><br>The app loads the games database from Discord\'s API. Wait until the status line shows "Database Ready — 25,547 games" with the number of registered games.',
+                step_3: '<span class="step-number">3.</span> <strong>🔍 Search for Games</strong><br>Type at least 2 characters in the search bar at the top. A dropdown shows up to 10 matching games from the database.',
+                step_4: '<span class="step-number">4.</span> <strong>➕ Add to Queue</strong><br>Click a result in the dropdown to add it to your quest queue. You can add multiple games to the queue.',
+                step_5: '<span class="step-number">5.</span> <strong>📁 Create Custom Folder (Optional)</strong><br>Click the "+" button next to a queued game to create a folder named after the game on your Desktop; the dummy executable will be created there instead.',
+                step_6: '<span class="step-number">6.</span> <strong>▶️ Start Quests</strong><br>Tick the boxes next to the games you want to run, then click "Start Quests (N)". The number in the label is the number of ticked games.',
                 sec_interface: "🖥️ Understanding the Interface",
                 sidebar_title: "📋 Sidebar (Left Panel)",
                 sidebar_list: `
-                    <li><span class="emoji">⭐</span><strong>Favorites (Favorites):</strong> Quick access to your favorite games - add games you use frequently</li>
-                    <li><span class="emoji">🕐</span><strong>Recent (Recent):</strong> Recently used games for quick access - shows last 10 games</li>
-                    <li><span class="emoji">🧹</span><strong>Clean All Data (Clean All Data):</strong> Removes all dummy executables, favorites, and recent items</li>
-                    <li><span class="emoji">⚙️</span><strong>Settings (Settings):</strong> Configure app preferences and themes</li>
-                    <li><span class="emoji">❓</span><strong>Help (Help):</strong> Opens this help page</li>`,
+                    <li><span class="emoji">⭐</span><strong>Favorites:</strong> Quick access to games you add as favorites</li>
+                    <li><span class="emoji">🕐</span><strong>Recent:</strong> The last 10 games you started a quest for</li>
+                    <li><span class="emoji">❓</span><strong>Help / Open Help Guide:</strong> Opens this help page</li>
+                    <li><span class="emoji">🧹</span><strong>Clean All Data:</strong> Removes the dummy executables the app created and clears favorites and recent items. Queue rows stay, and a folder that still holds your own files is kept</li>
+                    <li><span class="emoji">⚙️</span><strong>Settings:</strong> Configure quests, theme, tray, dummy window and updates</li>`,
                 main_area_title: "🎯 Main Content Area",
                 main_area_list: `
-                    <li><span class="emoji">🔍</span><strong>Search Bar:</strong> Search and select games from the database</li>
-                    <li><span class="emoji">📝</span><strong>Queue Display:</strong> Shows games currently queued for emulation with checkboxes</li>
-                    <li><span class="emoji">➕</span><strong>+ Button:</strong> Creates a custom folder on desktop for the queued game's executable</li>
-                    <li><span class="emoji">📍</span><strong>Location Icon:</strong> Opens the custom folder in file explorer (if folder was created)</li>
-                    <li><span class="emoji">⏱️</span><strong>Timer:</strong> Shows remaining time for the current quest</li>
-                    <li><span class="emoji">📊</span><strong>Progress Bar:</strong> Visual progress indicator</li>
-                    <li><span class="emoji">📡</span><strong>Status:</strong> Shows current emulation status</li>`,
+                    <li><span class="emoji">🔍</span><strong>Search Bar:</strong> Type at least 2 characters, then click a result to queue that game</li>
+                    <li><span class="emoji">📋</span><strong>TARGET EXECUTABLES:</strong> Header over the queue rows, with the ticked count (for example "2 Selected") on the right</li>
+                    <li><span class="emoji">✅</span><strong>Queue Rows:</strong> One row per queued game, with a checkbox that decides whether Start runs it</li>
+                    <li><span class="emoji">➕</span><strong>+ Button:</strong> Creates a folder named after the game on the Desktop and writes the dummy executable there</li>
+                    <li><span class="emoji">📍</span><strong>Location Icon:</strong> Opens that folder in File Explorer</li>
+                    <li><span class="emoji">⏱️</span><strong>Timer:</strong> Remaining time for the running quest, in a fixed-width slot</li>
+                    <li><span class="emoji">📊</span><strong>Progress Bar and Status:</strong> Visual progress and the current state ("EMULATING: &lt;exe&gt;", "N Quests Ready")</li>
+                    <li><span class="emoji">▶️</span><strong>Start Quests (N) / Stop All Quests:</strong> Starts the ticked games, or stops every running quest</li>`,
                 sec_settings: "⚙️ Settings Explained",
-                tab_general: "🎨 General Tab (General)",
-                list_general: `
-                    <li><span class="emoji">🌈</span><strong>Theme (Theme):</strong> Choose between different color themes (Mocha, Latte, Frappe, Macchiato, or Custom)</li>
-                    <li><span class="emoji">⏰</span><strong>Quest Duration:</strong> Set how long each quest runs (default: 15 minutes)</li>
-                    <li><span class="emoji">💾</span><strong>Remember Duration:</strong> Save your custom duration preference</li>
-                    <li><span class="emoji">🔔</span><strong>Minimize to Tray:</strong> Minimize app to system tray instead of taskbar</li>
-                    <li><span class="emoji">🧹</span><strong>Auto Clean on Exit:</strong> Automatically clean dummy files when closing the app</li>
-                    <li><span class="emoji">🎮</span><strong>Multi-Quest Limit:</strong> Set maximum number of simultaneous quests (0 = unlimited)</li>
-                    <li><span class="emoji">💬</span><strong>Discord Auto-Open:</strong> Offer to open Discord if not running</li>`,
-                tab_dummy: "🐱 Dummy Window Tab (Dummy Window)",
-                list_dummy: `
-                    <li><span class="emoji">🐱</span><strong>Cat Animation:</strong> Choose which cat animation to display in the dummy window (Cat-1 through Cat-6)</li>
-                    <li><span class="emoji">🔊</span><strong>Alarm Sound:</strong> Enable/disable victory sound when quest completes</li>
-                    <li><span class="emoji">🎵</span><strong>Alarm Type:</strong> Choose between default beep or custom sound</li>
-                    <li><span class="emoji">📂</span><strong>Custom Sound Path:</strong> Select your own sound file for the alarm</li>
-                    <li><span class="emoji">🔉</span><strong>Volume:</strong> Adjust the volume of the custom alarm sound (0-100%)</li>`,
-                tab_system: "🖥️ System Tab (System)",
+                tab_theme: "🎨 Theme Tab",
+                list_theme: `
+                    <li><span class="emoji">🌙</span><strong>Theme Presets:</strong> Mocha (dark) and Latte (light), plus a Custom preset</li>
+                    <li><span class="emoji">☀️</span><strong>Custom Colors:</strong> The color pickers appear only when Custom is selected</li>
+                    <li><span class="emoji">👁️</span><strong>Preview:</strong> Picking a theme previews it; Apply (or Save &amp; Close) keeps it and Cancel restores the old one</li>`,
+                tab_quest: "⏱️ Quest Tab",
+                list_quest: `
+                    <li><span class="emoji">⏰</span><strong>Quest Duration:</strong> Presets of 5, 10, 15 or 30 minutes, or type your own (minimum 1, default 15)</li>
+                    <li><span class="emoji">💾</span><strong>Remember last used duration:</strong> Reuses your last duration for the next quest</li>
+                    <li><span class="emoji">🎮</span><strong>Concurrency Limits:</strong> Maximum simultaneous quests - presets 1, 2, 3, 5, or 0 for unlimited</li>`,
+                tab_system: "🖥️ System Tab",
                 list_system: `
-                    <li><span class="emoji">🔄</span><strong>Auto Check Updates:</strong> Automatically check for new versions on startup</li>
-                    <li><span class="emoji">📁</span><strong>Default EXE Creation Path:</strong> Choose where fake executables are created</li>
-                    <li><span class="emoji">💾</span><strong>Data Folder Location:</strong> Choose where settings and data are stored</li>`,
+                    <li><span class="emoji">🔔</span><strong>Minimize to system tray:</strong> Send the app to the tray instead of the taskbar</li>
+                    <li><span class="emoji">🧹</span><strong>Auto-clean dummy files on exit:</strong> Remove the dummy executables when the app closes</li>
+                    <li><span class="emoji">💬</span><strong>Offer to open Discord if not running:</strong> Prompt to launch Discord when a quest starts</li>
+                    <li><span class="emoji">📁</span><strong>Default EXE creation path:</strong> Where dummy executables are created (empty = app directory)</li>
+                    <li><span class="emoji">💾</span><strong>Data folder location:</strong> Where settings, favorites and data are stored - folder changes apply after restarting the app</li>`,
+                tab_dummy: "🐱 Dummy Tab",
+                list_dummy: `
+                    <li><span class="emoji">🐱</span><strong>Cat Animation:</strong> The cat shown in the dummy window - Chestnut, Midnight, Misty, Pebble, Fluffy or Salva</li>
+                    <li><span class="emoji">🔊</span><strong>Alarm Sound:</strong> Toggle the alarm at the end of a quest on or off</li>
+                    <li><span class="emoji">🎵</span><strong>Alarm Type:</strong> The default beep, or Browse to a custom sound file</li>
+                    <li><span class="emoji">🔉</span><strong>Volume:</strong> Custom alarm volume, with Test Sound to preview it</li>`,
+                tab_about: "ℹ️ About Tab",
+                list_about: `
+                    <li><span class="emoji">🏷️</span><strong>Version:</strong> The running version (v1.2.1)</li>
+                    <li><span class="emoji">🔗</span><strong>GitHub icon:</strong> Opens the releases page where new builds are published</li>
+                    <li><span class="emoji">🔄</span><strong>Check for Updates:</strong> Checks for a newer release; it can also check automatically on startup</li>`,
                 sec_how_it_works: "🔧 How It Works",
                 flow_title: "Quest Process Flow",
                 flow_list: `
@@ -632,6 +672,11 @@
                     <li><span class="emoji">💬</span> Discord detects the "game" process running</li>
                     <li><span class="emoji">⏱️</span> After the timer completes, the dummy window closes</li>
                     <li><span class="emoji">🧹</span> The fake executable is cleaned up (if auto-clean is enabled)</li>`,
+                sec_new_features: "✨ New in v1.2.1",
+                new_release: '<span class="emoji">🛠️</span><strong>Reliability release:</strong> no new features. The app now installs and launches on a clean machine, and the destructive actions are narrowed.',
+                new_layout: '<span class="emoji">📐</span><strong>Footer and window layout:</strong> the Start button is no longer clipped at the default width, the footer no longer jumps when a quest starts, and a saved position from a monitor that is no longer attached is pulled back on screen.',
+                new_cleanup: '<span class="emoji">🧹</span><strong>Safer Clean All Data:</strong> it asks first, deletes only the dummy executables the app created, keeps a folder that still holds your own files, and leaves the queue rows in place.',
+                new_path_settings: '<span class="emoji">⚙️</span><strong>Settings and data folder:</strong> a non-numeric duration or quest limit no longer crashes the dialog, the footer names the data folder actually in use, and a failed data-folder change shows a warning instead of "Applied!".',
                 sec_tips: "💡 Tips and Tricks",
                 tip_1: '<span class="emoji">⭐</span><strong>Tip:</strong> Add games to favorites for quick access to games you frequently use.',
                 tip_2: '<span class="emoji">🎮</span><strong>Tip:</strong> Use the multi-quest feature to complete multiple Discord quests simultaneously.',
@@ -647,7 +692,7 @@
                 tb_dummy_list: `
                     <li>Check if your antivirus is blocking the app</li>
                     <li>Run the application as administrator</li>
-                    <li>Check the debug.log file for errors</li>`,
+                    <li>Check <code>log\\app.log</code> in your data folder - the startup error dialog shows the full path</li>`,
                 tb_sound: "🔊 Custom Alarm Sound Not Playing",
                 tb_sound_list: `
                     <li>Ensure the sound file exists and is accessible</li>
@@ -658,14 +703,14 @@
                 sec_tray: "🎯 System Tray Features",
                 tray_title: "🔔 Tray Icon Menu",
                 tray_list: `
-                    <li><span class="emoji">📱</span><strong>Restore (Restore):</strong> Bring the main window back from tray</li>
-                    <li><span class="emoji">▶️</span><strong>Start/Stop Quest (Start/Stop Quest):</strong> Start or stop the current quest</li>
-                    <li><span class="emoji">❌</span><strong>Quit (Quit):</strong> Close the application completely</li>`,
+                    <li><span class="emoji">📱</span><strong>Restore:</strong> Bring the main window back from tray</li>
+                    <li><span class="emoji">▶️</span><strong>Start Quest / Stop Quest:</strong> Start or stop the current quest</li>
+                    <li><span class="emoji">❌</span><strong>Quit:</strong> Close the application completely</li>`,
                 sec_themes: "📊 Available Themes",
                 themes_list: `
-                    <li><span class="emoji">🌙</span><strong>Mocha (Mocha):</strong> Dark theme with purple accents (default)</li>
-                    <li><span class="emoji">☀️</span><strong>Latte (Latte):</strong> Light theme with soft colors</li>
-                    <li><span class="emoji">🎨</span><strong>Custom (Custom):</strong> Create your own color scheme</li>`,
+                    <li><span class="emoji">🌙</span><strong>Mocha:</strong> Dark theme with purple accents (default)</li>
+                    <li><span class="emoji">☀️</span><strong>Latte:</strong> Light theme with soft colors</li>
+                    <li><span class="emoji">🎨</span><strong>Custom:</strong> Pick your own accent colors in the Theme tab</li>`,
                 sec_support: "❓ Support",
                 support_text: "For issues, feature requests, or contributions, visit the GitHub repository linked in the copyright bar.",
                 btn_github: "Visit GitHub Profile",
@@ -678,50 +723,58 @@
                 what_is_app: "<strong>🎯 Qu'est-ce que Discord Quest Manager ?</strong><br>Discord Quest Manager est un outil qui vous aide à terminer les quêtes Discord en émulant les processus de jeu. Il crée de faux exécutables de jeu que Discord peut détecter, vous permettant de gagner des récompenses sans jouer réellement.",
                 sec_getting_started: "🚀 Prise en main",
                 step_1: '<span class="step-number">1.</span> <strong>📱 Lancer l\'application</strong><br>Exécutez DiscordQuestManager.exe pour démarrer l\'application.',
-                step_2: '<span class="step-number">2.</span> <strong>⏳ Attendre le chargement de la base de données</strong><br>L\'application chargera la base de données des jeux depuis l\'API Discord. Attendez de voir "● DATABASE READY" avec le nombre de jeux enregistrés.',
-                step_3: '<span class="step-number">3.</span> <strong>🔍 Rechercher des jeux</strong><br>Utilisez la barre de recherche en haut pour trouver le jeu à émuler. Tapez le nom du jeu et sélectionnez-le.',
-                step_4: '<span class="step-number">4.</span> <strong>➕ Ajouter à la file d\'attente</strong><br>Double-cliquez sur le jeu recherché pour l\'ajouter à votre file d\'attente de quêtes. Vous pouvez ajouter plusieurs jeux.',
-                step_5: '<span class="step-number">5.</span> <strong>📁 Créer un dossier personnalisé (Optionnel)</strong><br>Cliquez sur le bouton "+" à côté d\'un jeu en file d\'attente pour créer un dossier personnalisé sur votre bureau.',
-                step_6: '<span class="step-number">6.</span> <strong>▶️ Démarrer les quêtes (Start Quests)</strong><br>Cliquez sur le bouton "Start Quests" (Démarrer les quêtes) pour lancer l\'émulation. Cochez les cases des jeux à exécuter.',
+                step_2: '<span class="step-number">2.</span> <strong>⏳ Attendre le chargement de la base de données</strong><br>L\'application charge la base de données des jeux depuis l\'API Discord. Attendez que la ligne d\'état affiche "Database Ready — 25 547 games" avec le nombre de jeux enregistrés.',
+                step_3: '<span class="step-number">3.</span> <strong>🔍 Rechercher des jeux</strong><br>Saisissez au moins 2 caractères dans la barre de recherche en haut. Une liste déroulante affiche jusqu\'à 10 jeux correspondants.',
+                step_4: '<span class="step-number">4.</span> <strong>➕ Ajouter à la file d\'attente</strong><br>Cliquez sur un résultat pour l\'ajouter à votre file d\'attente de quêtes. Vous pouvez ajouter plusieurs jeux.',
+                step_5: '<span class="step-number">5.</span> <strong>📁 Créer un dossier personnalisé (Optionnel)</strong><br>Cliquez sur le bouton "+" à côté d\'un jeu pour créer sur le Bureau un dossier portant le nom du jeu ; l\'exécutable factice y sera créé.',
+                step_6: '<span class="step-number">6.</span> <strong>▶️ Démarrer les quêtes</strong><br>Cochez les cases des jeux à exécuter, puis cliquez sur "Start Quests (N)". Le nombre du libellé correspond aux jeux cochés.',
                 sec_interface: "🖥️ Comprendre l'interface",
                 sidebar_title: "📋 Barre latérale (Sidebar)",
                 sidebar_list: `
-                    <li><span class="emoji">⭐</span><strong>Favoris (Favorites):</strong> Accès rapide à vos jeux préférés - ajoutez les jeux fréquents</li>
-                    <li><span class="emoji">🕐</span><strong>Récents (Recent):</strong> Jeux récents pour un accès rapide - affiche les 10 derniers jeux</li>
-                    <li><span class="emoji">🧹</span><strong>Nettoyer toutes les données (Clean All Data):</strong> Supprime tous les exécutables factices, favoris et éléments récents</li>
-                    <li><span class="emoji">⚙️</span><strong>Paramètres (Settings):</strong> Configurez les préférences et thèmes de l'application</li>
-                    <li><span class="emoji">❓</span><strong>Aide (Help):</strong> Ouvre cette page d'aide</li>`,
+                    <li><span class="emoji">⭐</span><strong>Favoris (Favorites) :</strong> Accès rapide aux jeux que vous ajoutez aux favoris</li>
+                    <li><span class="emoji">🕐</span><strong>Récents (Recent) :</strong> Les 10 derniers jeux pour lesquels vous avez lancé une quête</li>
+                    <li><span class="emoji">❓</span><strong>Aide (Help / Open Help Guide) :</strong> Ouvre cette page d'aide</li>
+                    <li><span class="emoji">🧹</span><strong>Nettoyer toutes les données (Clean All Data) :</strong> Supprime les exécutables factices créés par l'application et vide les favoris et les récents. Les lignes de la file restent, et un dossier qui contient encore vos propres fichiers est conservé</li>
+                    <li><span class="emoji">⚙️</span><strong>Paramètres (Settings) :</strong> Configurez les quêtes, le thème, la zone de notification, la fenêtre factice et les mises à jour</li>`,
                 main_area_title: "🎯 Zone de contenu principale",
                 main_area_list: `
-                    <li><span class="emoji">🔍</span><strong>Barre de recherche:</strong> Recherchez et sélectionnez des jeux dans la base de données</li>
-                    <li><span class="emoji">📝</span><strong>Affichage de la file d'attente:</strong> Affiche les jeux en cours d'émulation avec des cases à cocher</li>
-                    <li><span class="emoji">➕</span><strong>Bouton +:</strong> Crée un dossier personnalisé sur le bureau pour l'exécutable du jeu</li>
-                    <li><span class="emoji">📍</span><strong>Icône d'emplacement:</strong> Ouvre le dossier personnalisé dans l'explorateur de fichiers</li>
-                    <li><span class="emoji">⏱️</span><strong>Minuteur:</strong> Affiche le temps restant pour la quête en cours</li>
-                    <li><span class="emoji">📊</span><strong>Barre de progression:</strong> Indicateur visuel de progression</li>
-                    <li><span class="emoji">📡</span><strong>Statut:</strong> Affiche l'état actuel de l'émulation</li>`,
-                sec_settings: "⚙️ Explication des paramètres (Settings)",
-                tab_general: "🎨 Onglet Général (General)",
-                list_general: `
-                    <li><span class="emoji">🌈</span><strong>Thème (Theme):</strong> Choisissez parmi différents thèmes de couleurs (Mocha, Latte, Frappe, Macchiato ou Personnalisé)</li>
-                    <li><span class="emoji">⏰</span><strong>Durée de la quête:</strong> Définissez la durée de chaque quête (par défaut : 15 minutes)</li>
-                    <li><span class="emoji">💾</span><strong>Mémoriser la durée:</strong> Enregistrez votre préférence de durée personnalisée</li>
-                    <li><span class="emoji">🔔</span><strong>Réduire dans la zone de notification:</strong> Réduisez l'application dans la zone de notification (System Tray)</li>
-                    <li><span class="emoji">🧹</span><strong>Nettoyage automatique à la sortie:</strong> Nettoie automatiquement les fichiers factices lors de la fermeture</li>
-                    <li><span class="emoji">🎮</span><strong>Limite multi-quêtes:</strong> Définissez le nombre maximum de quêtes simultanées (0 = illimité)</li>
-                    <li><span class="emoji">💬</span><strong>Ouverture auto de Discord:</strong> Propose d'ouvrir Discord s'il n'est pas lancé</li>`,
-                tab_dummy: "🐱 Onglet Fenêtre Factice (Dummy Window)",
-                list_dummy: `
-                    <li><span class="emoji">🐱</span><strong>Animation de chat:</strong> Choisissez l'animation à afficher dans la fenêtre factice (Cat-1 à Cat-6)</li>
-                    <li><span class="emoji">🔊</span><strong>Son d'alarme:</strong> Activez/désactivez le son de victoire à la fin d'une quête</li>
-                    <li><span class="emoji">🎵</span><strong>Type d'alarme:</strong> Choisissez entre le bip par défaut ou un son personnalisé</li>
-                    <li><span class="emoji">📂</span><strong>Chemin du son personnalisé:</strong> Sélectionnez votre propre fichier audio pour l'alarme</li>
-                    <li><span class="emoji">🔉</span><strong>Volume:</strong> Ajustez le volume du son d'alarme personnalisé (0-100%)</li>`,
+                    <li><span class="emoji">🔍</span><strong>Barre de recherche :</strong> Saisissez au moins 2 caractères, puis cliquez sur un résultat pour ajouter ce jeu</li>
+                    <li><span class="emoji">📋</span><strong>TARGET EXECUTABLES :</strong> En-tête des lignes de la file, avec le nombre de jeux cochés (par exemple "2 Selected") à droite</li>
+                    <li><span class="emoji">✅</span><strong>Lignes de la file :</strong> Une ligne par jeu, avec une case à cocher qui décide si Start l'exécute</li>
+                    <li><span class="emoji">➕</span><strong>Bouton + :</strong> Crée sur le Bureau un dossier portant le nom du jeu et y place l'exécutable factice</li>
+                    <li><span class="emoji">📍</span><strong>Icône d'emplacement :</strong> Ouvre ce dossier dans l'explorateur de fichiers</li>
+                    <li><span class="emoji">⏱️</span><strong>Minuteur :</strong> Temps restant de la quête en cours, dans un emplacement de largeur fixe</li>
+                    <li><span class="emoji">📊</span><strong>Barre de progression et statut :</strong> Progression visuelle et état actuel ("EMULATING: &lt;exe&gt;", "N Quests Ready")</li>
+                    <li><span class="emoji">▶️</span><strong>Start Quests (N) / Stop All Quests :</strong> Démarre les jeux cochés ou arrête toutes les quêtes en cours</li>`,
+                sec_settings: "⚙️ Explication des paramètres",
+                tab_theme: "🎨 Onglet Thème (Theme)",
+                list_theme: `
+                    <li><span class="emoji">🌙</span><strong>Thèmes prédéfinis :</strong> Mocha (sombre) et Latte (clair), plus un préréglage Custom</li>
+                    <li><span class="emoji">☀️</span><strong>Couleurs personnalisées :</strong> Les sélecteurs de couleur n'apparaissent que si Custom est sélectionné</li>
+                    <li><span class="emoji">👁️</span><strong>Aperçu :</strong> Choisir un thème l'affiche en aperçu ; Apply (ou Save &amp; Close) le conserve et Cancel rétablit l'ancien</li>`,
+                tab_quest: "⏱️ Onglet Quête (Quest)",
+                list_quest: `
+                    <li><span class="emoji">⏰</span><strong>Durée de la quête :</strong> Préréglages de 5, 10, 15 ou 30 minutes, ou saisissez votre valeur (minimum 1, par défaut 15)</li>
+                    <li><span class="emoji">💾</span><strong>Mémoriser la dernière durée :</strong> Réutilise votre dernière durée pour la quête suivante</li>
+                    <li><span class="emoji">🎮</span><strong>Limites de simultanéité :</strong> Nombre maximum de quêtes simultanées - préréglages 1, 2, 3, 5, ou 0 pour illimité</li>`,
                 tab_system: "🖥️ Onglet Système (System)",
                 list_system: `
-                    <li><span class="emoji">🔄</span><strong>Vérification auto des mises à jour:</strong> Vérifie automatiquement les nouvelles versions au démarrage</li>
-                    <li><span class="emoji">📁</span><strong>Chemin de création EXE par défaut:</strong> Choisissez où les faux exécutables sont créés</li>
-                    <li><span class="emoji">💾</span><strong>Emplacement des données:</strong> Choisissez où les paramètres et données sont stockés</li>`,
+                    <li><span class="emoji">🔔</span><strong>Réduire dans la zone de notification :</strong> Envoie l'application dans la zone de notification au lieu de la barre des tâches</li>
+                    <li><span class="emoji">🧹</span><strong>Nettoyage auto des fichiers factices à la sortie :</strong> Supprime les exécutables factices à la fermeture</li>
+                    <li><span class="emoji">💬</span><strong>Proposer d'ouvrir Discord s'il n'est pas lancé :</strong> Demande à lancer Discord au démarrage d'une quête</li>
+                    <li><span class="emoji">📁</span><strong>Chemin de création EXE par défaut :</strong> Où sont créés les exécutables factices (vide = dossier de l'application)</li>
+                    <li><span class="emoji">💾</span><strong>Emplacement du dossier de données :</strong> Où sont stockés les paramètres, favoris et données - le changement s'applique après redémarrage</li>`,
+                tab_dummy: "🐱 Onglet Fenêtre factice (Dummy)",
+                list_dummy: `
+                    <li><span class="emoji">🐱</span><strong>Animation de chat :</strong> Le chat affiché dans la fenêtre factice - Chestnut, Midnight, Misty, Pebble, Fluffy ou Salva</li>
+                    <li><span class="emoji">🔊</span><strong>Son d'alarme :</strong> Active ou coupe l'alarme à la fin d'une quête</li>
+                    <li><span class="emoji">🎵</span><strong>Type d'alarme :</strong> Le bip par défaut, ou Browse pour choisir un fichier audio</li>
+                    <li><span class="emoji">🔉</span><strong>Volume :</strong> Volume de l'alarme personnalisée, avec Test Sound pour l'écouter</li>`,
+                tab_about: "ℹ️ Onglet À propos (About)",
+                list_about: `
+                    <li><span class="emoji">🏷️</span><strong>Version :</strong> La version en cours d'exécution (v1.2.1)</li>
+                    <li><span class="emoji">🔗</span><strong>Icône GitHub :</strong> Ouvre la page des versions où sont publiées les nouvelles compilations</li>
+                    <li><span class="emoji">🔄</span><strong>Check for Updates :</strong> Recherche une version plus récente ; la vérification peut aussi se faire automatiquement au démarrage</li>`,
                 sec_how_it_works: "🔧 Comment ça marche",
                 flow_title: "Déroulement du processus de quête",
                 flow_list: `
@@ -730,6 +783,11 @@
                     <li><span class="emoji">💬</span> Discord détecte que le processus de "jeu" est en cours d'exécution</li>
                     <li><span class="emoji">⏱️</span> Une fois le minuteur terminé, la fenêtre factice se ferme</li>
                     <li><span class="emoji">🧹</span> Le faux exécutable est nettoyé (si le nettoyage auto est activé)</li>`,
+                sec_new_features: "✨ Nouveautés de la v1.2.1",
+                new_release: '<span class="emoji">🛠️</span><strong>Version de fiabilité :</strong> aucune nouvelle fonctionnalité. L\'application s\'installe et démarre désormais sur une machine propre, et les actions destructives sont limitées.',
+                new_layout: '<span class="emoji">📐</span><strong>Pied de page et mise en page :</strong> le bouton Start n\'est plus tronqué à la largeur par défaut, le pied de page ne saute plus au démarrage d\'une quête, et une position enregistrée sur un écran débranché revient dans l\'écran.',
+                new_cleanup: '<span class="emoji">🧹</span><strong>Clean All Data plus sûr :</strong> il demande confirmation, ne supprime que les exécutables factices créés par l\'application, conserve un dossier qui contient encore vos fichiers et laisse les lignes de la file en place.',
+                new_path_settings: '<span class="emoji">⚙️</span><strong>Paramètres et dossier de données :</strong> une durée ou une limite non numérique ne fait plus planter la fenêtre, le pied de page indique le dossier de données réellement utilisé et un échec de changement de dossier affiche un avertissement au lieu de "Applied!".',
                 sec_tips: "💡 Conseils et astuces",
                 tip_1: '<span class="emoji">⭐</span><strong>Conseil :</strong> Ajoutez des jeux aux favoris (Favorites) pour un accès rapide aux jeux fréquents.',
                 tip_2: '<span class="emoji">🎮</span><strong>Conseil :</strong> Utilisez la fonction multi-quêtes pour terminer plusieurs quêtes Discord en même temps.',
@@ -745,7 +803,7 @@
                 tb_dummy_list: `
                     <li>Vérifiez si votre antivirus bloque l'application</li>
                     <li>Exécutez l'application en tant qu'administrateur</li>
-                    <li>Consultez le fichier debug.log pour voir les erreurs</li>`,
+                    <li>Consultez <code>log\\app.log</code> dans votre dossier de données - la boîte d'erreur au démarrage affiche le chemin complet</li>`,
                 tb_sound: "🔊 Le son d'alarme personnalisé ne joue pas",
                 tb_sound_list: `
                     <li>Assurez-vous que le fichier son existe et soit accessible</li>
@@ -753,17 +811,17 @@
                     <li>Vérifiez que le volume n'est pas réglé sur 0</li>
                     <li>Essayez d'utiliser le bouton de test dans les paramètres</li>`,
                 warning_text: '<span class="emoji">⚠️</span><strong>Important :</strong> Cet outil est destiné à un usage éducatif uniquement. Utilisez-le de manière responsable et respectez les conditions d\'utilisation de Discord.',
-                sec_tray: "🎯 Fonctionnalités de la zone de notification (System Tray)",
+                sec_tray: "🎯 Fonctionnalités de la zone de notification",
                 tray_title: "🔔 Menu de l'icône de notification",
                 tray_list: `
-                    <li><span class="emoji">📱</span><strong>Rétablir (Restore):</strong> Ramène la fenêtre principale depuis la zone de notification</li>
-                    <li><span class="emoji">▶️</span><strong>Démarrer/Arrêter (Start/Stop Quest):</strong> Démarre ou arrête la quête actuelle</li>
-                    <li><span class="emoji">❌</span><strong>Quitter (Quit):</strong> Ferme complètement l'application</li>`,
+                    <li><span class="emoji">📱</span><strong>Rétablir (Restore) :</strong> Ramène la fenêtre principale depuis la zone de notification</li>
+                    <li><span class="emoji">▶️</span><strong>Start Quest / Stop Quest :</strong> Démarre ou arrête la quête actuelle</li>
+                    <li><span class="emoji">❌</span><strong>Quitter (Quit) :</strong> Ferme complètement l'application</li>`,
                 sec_themes: "📊 Thèmes disponibles",
                 themes_list: `
-                    <li><span class="emoji">🌙</span><strong>Mocha (Mocha):</strong> Thème sombre avec accents violacés (par défaut)</li>
-                    <li><span class="emoji">☀️</span><strong>Latte (Latte):</strong> Thème clair aux couleurs douces</li>
-                    <li><span class="emoji">🎨</span><strong>Personnalisé (Custom):</strong> Créez votre propre combinaison de couleurs</li>`,
+                    <li><span class="emoji">🌙</span><strong>Mocha :</strong> Thème sombre avec accents violacés (par défaut)</li>
+                    <li><span class="emoji">☀️</span><strong>Latte :</strong> Thème clair aux couleurs douces</li>
+                    <li><span class="emoji">🎨</span><strong>Custom :</strong> Choisissez vos propres couleurs d'accent dans l'onglet Theme</li>`,
                 sec_support: "❓ Support",
                 support_text: "Pour les problèmes, les demandes de fonctionnalités ou les contributions, visitez le dépôt GitHub lié dans la barre inférieure.",
                 btn_github: "Visiter le profil GitHub",
@@ -774,64 +832,77 @@
                 search_ph: "🔍 البحث في مواضيع المساعدة...",
                 main_title: "Discord Quest Manager - دليل المساعدة",
                 what_is_app: "<strong>🎯 ما هو Discord Quest Manager؟</strong><br>Discord Quest Manager هو أداة تساعدك على إكمال مهام Discord عبر محاكاة عمليات الألعاب. يقوم بإنشاء ملفات تشغيل وهمية يستطيع Discord اكتشافها، مما يتيح لك كسب المكافآت دون الحاجة للعب بالفعل.",
-                sec_getting_started: "🚀 البدء الاستخدام",
+                sec_getting_started: "🚀 كيفية البدء",
                 step_1: '<span class="step-number">.1</span> <strong>📱 تشغيل التطبيق</strong><br>قم بتشغيل ملف DiscordQuestManager.exe لبدء البرنامج.',
-                step_2: '<span class="step-number">.2</span> <strong>⏳ الانتظار لتحميل قاعدة البيانات</strong><br>سيقوم التطبيق بتحميل قاعدة بيانات الألعاب من API الخاص بـ Discord. انتظر حتى تظهر عبارة "● DATABASE READY" مع عدد الألعاب المسجلة.',
-                step_3: '<span class="step-number">.3</span> <strong>🔍 البحث عن الألعاب</strong><br>استخدم شريط البحث في الأعلى للعثور على اللعبة التي تريد محاكاتها. اكتب اسم اللعبة واخترها من القائمة.',
-                step_4: '<span class="step-number">.4</span> <strong>➕ الإضافة إلى قائمة الانتظار</strong><br>انقر مرتين على اللعبة لبدء إضافتها إلى قائمة المهام. يمكنك إضافة عدة ألعاب.',
-                step_5: '<span class="step-number">.5</span> <strong>📁 إنشاء مجلد مخصص (اختياري)</strong><br>انقر على زر "+" بجوار اللعبة المحددة لإنشاء مجلد مخصص على سطح المكتب حيث سيتم إنشاء الملف الوهمي.',
-                step_6: '<span class="step-number">.6</span> <strong>▶️ بدء المهام (Start Quests)</strong><br>اضغط على زر "Start Quests" (بدء المهام) لبدء عملية المحاكاة. حدد المربعات بجوار الألعاب التي تريد تشغيلها.',
+                step_2: '<span class="step-number">.2</span> <strong>⏳ الانتظار لتحميل قاعدة البيانات</strong><br>يقوم التطبيق بتحميل قاعدة بيانات الألعاب من API الخاص بـ Discord. انتظر حتى يعرض سطر الحالة "Database Ready — 25,547 games" مع عدد الألعاب المسجلة.',
+                step_3: '<span class="step-number">.3</span> <strong>🔍 البحث عن الألعاب</strong><br>اكتب حرفين على الأقل في شريط البحث بالأعلى. تظهر قائمة منسدلة بما يصل إلى 10 ألعاب مطابقة.',
+                step_4: '<span class="step-number">.4</span> <strong>➕ الإضافة إلى قائمة الانتظار</strong><br>انقر على نتيجة في القائمة لإضافتها إلى قائمة المهام. يمكنك إضافة عدة ألعاب.',
+                step_5: '<span class="step-number">.5</span> <strong>📁 إنشاء مجلد مخصص (اختياري)</strong><br>انقر على زر "+" بجوار اللعبة لإنشاء مجلد على سطح المكتب يحمل اسم اللعبة، حيث سيتم إنشاء الملف الوهمي بدلاً من ذلك.',
+                step_6: '<span class="step-number">.6</span> <strong>▶️ بدء المهام</strong><br>حدد المربعات بجوار الألعاب التي تريد تشغيلها، ثم اضغط على "Start Quests (N)". الرقم في الزر هو عدد الألعاب المحددة.',
                 sec_interface: "🖥️ فهم الواجهة",
                 sidebar_title: "📋 الشريط الجانبي (Sidebar)",
                 sidebar_list: `
-                    <li><span class="emoji">⭐</span><strong>المفضلة (Favorites):</strong> وصول سريع لألعابك المفضلة - أضف الألعاب التي تستخدمها كثيراً</li>
-                    <li><span class="emoji">🕐</span><strong>الأخيرة (Recent):</strong> الألعاب المستخدمة مؤخراً للوصول السريع - تعرض آخر 10 ألعاب</li>
-                    <li><span class="emoji">🧹</span><strong>مسح كافة البيانات (Clean All Data):</strong> يزيل جميع الملفات التنفيذية الوهمية والمفضلة والعناصر الأخيرة</li>
-                    <li><span class="emoji">⚙️</span><strong>الإعدادات (Settings):</strong> ضبط تفضيلات التطبيق والسمات</li>
-                    <li><span class="emoji">❓</span><strong>المساعدة (Help):</strong> فتح صفحة المساعدة هذه</li>`,
+                    <li><span class="emoji">⭐</span><strong>المفضلة (Favorites):</strong> وصول سريع إلى الألعاب التي تضيفها إلى المفضلة</li>
+                    <li><span class="emoji">🕐</span><strong>الأخيرة (Recent):</strong> آخر 10 ألعاب بدأت لها مهمة</li>
+                    <li><span class="emoji">❓</span><strong>المساعدة (Help / Open Help Guide):</strong> فتح صفحة المساعدة هذه</li>
+                    <li><span class="emoji">🧹</span><strong>مسح كافة البيانات (Clean All Data):</strong> يحذف الملفات التنفيذية الوهمية التي أنشأها التطبيق ويمسح المفضلة والعناصر الأخيرة. تبقى صفوف قائمة الانتظار، ويُحتفظ بأي مجلد لا يزال يحتوي على ملفاتك</li>
+                    <li><span class="emoji">⚙️</span><strong>الإعدادات (Settings):</strong> ضبط المهام والسمة وصينية النظام والنافذة الوهمية والتحديثات</li>`,
                 main_area_title: "🎯 منطقة المحتوى الرئيسية",
                 main_area_list: `
-                    <li><span class="emoji">🔍</span><strong>شريط البحث:</strong> البحث واختيار الألعاب من قاعدة البيانات</li>
-                    <li><span class="emoji">📝</span><strong>عرض قائمة الانتظار:</strong> يعرض الألعاب المجهزة للمحاكاة مع مربعات الاختيار</li>
-                    <li><span class="emoji">➕</span><strong>زر +:</strong> ينشئ مجلداً مخصصاً على سطح المكتب لملف اللعبة الوهمي</li>
-                    <li><span class="emoji">📍</span><strong>أيقونة الموقع:</strong> تفتح المجلد المخصص في مستكشف الملفات</li>
-                    <li><span class="emoji">⏱️</span><strong>المؤقت:</strong> يعرض الوقت المتبقي للمهمة الحالية</li>
-                    <li><span class="emoji">📊</span><strong>شريط التقدم:</strong> مؤشر بصري لمستوى التقدم</li>
-                    <li><span class="emoji">📡</span><strong>الحالة:</strong> يعرض حالة المحاكاة الحالية</li>`,
+                    <li><span class="emoji">🔍</span><strong>شريط البحث:</strong> اكتب حرفين على الأقل ثم انقر على نتيجة لإضافة اللعبة إلى القائمة</li>
+                    <li><span class="emoji">📋</span><strong>TARGET EXECUTABLES:</strong> عنوان صفوف القائمة، ويظهر عدد الألعاب المحددة (مثل "2 Selected") على اليسار</li>
+                    <li><span class="emoji">✅</span><strong>صفوف القائمة:</strong> صف لكل لعبة مع مربع اختيار يحدد ما إذا كان Start سيشغلها</li>
+                    <li><span class="emoji">➕</span><strong>زر +:</strong> ينشئ مجلداً على سطح المكتب باسم اللعبة ويضع الملف الوهمي فيه</li>
+                    <li><span class="emoji">📍</span><strong>أيقونة الموقع:</strong> تفتح ذلك المجلد في مستكشف الملفات</li>
+                    <li><span class="emoji">⏱️</span><strong>المؤقت:</strong> الوقت المتبقي للمهمة الجارية في مساحة ثابتة العرض</li>
+                    <li><span class="emoji">📊</span><strong>شريط التقدم والحالة:</strong> تقدم بصري والحالة الحالية ("EMULATING: &lt;exe&gt;"، "N Quests Ready")</li>
+                    <li><span class="emoji">▶️</span><strong>Start Quests (N) / Stop All Quests:</strong> يبدأ الألعاب المحددة أو يوقف كل المهام الجارية</li>`,
                 sec_settings: "⚙️ شرح الإعدادات (Settings)",
-                tab_general: "🎨 تبويب عام (General)",
-                list_general: `
-                    <li><span class="emoji">🌈</span><strong>السمة (Theme):</strong> الاختيار بين سمات ألوان مختلفة (Mocha, Latte, Frappe, Macchiato, أو Custom)</li>
-                    <li><span class="emoji">⏰</span><strong>مدة المهمة:</strong> تحديد مدة تشغيل كل مهمة (الافتراضي: 15 دقيقة)</li>
-                    <li><span class="emoji">💾</span><strong>تذكر المدة:</strong> حفظ تفضيل المدة المخصص لديك</li>
-                    <li><span class="emoji">🔔</span><strong>تصغير إلى شريط المهام (Minimize to Tray):</strong> تصغير التطبيق إلى صينية النظام بدلاً من شريط المهام</li>
-                    <li><span class="emoji">🧹</span><strong>التنظيف التلقائي عند الخروج:</strong> تنظيف الملفات الوهمية تلقائياً عند إغلاق التطبيق</li>
-                    <li><span class="emoji">🎮</span><strong>حد المهام المتعددة:</strong> تعيين الحد الأقصى للمهام المتزامنة (0 = غير محدود)</li>
-                    <li><span class="emoji">💬</span><strong>الفتح التلقائي لـ Discord:</strong> اقتراح فتح Discord إذا لم يكن قيد التشغيل</li>`,
-                tab_dummy: "🐱 تبويب النافذة الوهمية (Dummy Window)",
-                list_dummy: `
-                    <li><span class="emoji">🐱</span><strong>رسوم القط المتحركة:</strong> اختر رسوم القط المتحركة لترِك إياها في النافذة الوهمية (Cat-1 إلى Cat-6)</li>
-                    <li><span class="emoji">🔊</span><strong>صوت المنبه:</strong> تفعيل/تعطيل صوت النصر عند اكتمال المهمة</li>
-                    <li><span class="emoji">🎵</span><strong>نوع المنبه:</strong> الاختيار بين الصفير الافتراضي أو صوت مخصص</li>
-                    <li><span class="emoji">📂</span><strong>مسار الصوت المخصص:</strong> حدد ملف الصوت الخاص بك للمنبه</li>
-                    <li><span class="emoji">🔉</span><strong>مستوى الصوت:</strong> ضبط مستوى صوت المنبه المخصص (0-100%)</li>`,
+                tab_theme: "🎨 تبويب السمة (Theme)",
+                list_theme: `
+                    <li><span class="emoji">🌙</span><strong>السمات الجاهزة:</strong> Mocha (داكنة) و Latte (فاتحة)، إضافة إلى خيار Custom</li>
+                    <li><span class="emoji">☀️</span><strong>ألوان مخصصة:</strong> تظهر منتقيات الألوان فقط عند اختيار Custom</li>
+                    <li><span class="emoji">👁️</span><strong>المعاينة:</strong> اختيار سمة يعرضها كمعاينة؛ وApply (أو Save &amp; Close) يحفظها بينما Cancel يعيد السابقة</li>`,
+                tab_quest: "⏱️ تبويب المهمة (Quest)",
+                list_quest: `
+                    <li><span class="emoji">⏰</span><strong>مدة المهمة:</strong> قيم جاهزة 5 أو 10 أو 15 أو 30 دقيقة، أو اكتب قيمتك (الحد الأدنى 1، الافتراضي 15)</li>
+                    <li><span class="emoji">💾</span><strong>تذكر آخر مدة:</strong> يعيد استخدام آخر مدة للمهمة التالية</li>
+                    <li><span class="emoji">🎮</span><strong>حدود التزامن:</strong> الحد الأقصى للمهام المتزامنة - قيم جاهزة 1 أو 2 أو 3 أو 5، أو 0 لغير محدود</li>`,
                 tab_system: "🖥️ تبويب النظام (System)",
                 list_system: `
-                    <li><span class="emoji">🔄</span><strong>الفحص التلقائي للتحديثات:</strong> التحديث التلقائي للتحقق من الإصدارات الجديدة عند بدء التشغيل</li>
-                    <li><span class="emoji">📁</span><strong>مسار إنشاء EXE الافتراضي:</strong> اختر مكان إنشاء الملفات التنفيذية الوهمية</li>
-                    <li><span class="emoji">💾</span><strong>موقع مجلد البيانات:</strong> اختر مكان حفظ الإعدادات والبيانات</li>`,
+                    <li><span class="emoji">🔔</span><strong>التصغير إلى صينية النظام:</strong> ينقل التطبيق إلى الصينية بدلاً من شريط المهام</li>
+                    <li><span class="emoji">🧹</span><strong>التنظيف التلقائي عند الخروج:</strong> يحذف الملفات الوهمية عند إغلاق التطبيق</li>
+                    <li><span class="emoji">💬</span><strong>اقتراح فتح Discord إذا لم يكن قيد التشغيل:</strong> يطلب فتح Discord عند بدء مهمة</li>
+                    <li><span class="emoji">📁</span><strong>مسار إنشاء EXE الافتراضي:</strong> مكان إنشاء الملفات الوهمية (فارغ = مجلد التطبيق)</li>
+                    <li><span class="emoji">💾</span><strong>موقع مجلد البيانات:</strong> مكان حفظ الإعدادات والمفضلة والبيانات - يُطبَّق التغيير بعد إعادة تشغيل التطبيق</li>`,
+                tab_dummy: "🐱 تبويب النافذة الوهمية (Dummy)",
+                list_dummy: `
+                    <li><span class="emoji">🐱</span><strong>رسوم القط:</strong> القط الظاهر في النافذة الوهمية - Chestnut أو Midnight أو Misty أو Pebble أو Fluffy أو Salva</li>
+                    <li><span class="emoji">🔊</span><strong>صوت المنبه:</strong> تشغيل أو إيقاف المنبه عند اكتمال المهمة</li>
+                    <li><span class="emoji">🎵</span><strong>نوع المنبه:</strong> الصفير الافتراضي، أو Browse لاختيار ملف صوتي مخصص</li>
+                    <li><span class="emoji">🔉</span><strong>مستوى الصوت:</strong> مستوى صوت المنبه المخصص، مع Test Sound لتجربته</li>`,
+                tab_about: "ℹ️ تبويب حول (About)",
+                list_about: `
+                    <li><span class="emoji">🏷️</span><strong>الإصدار:</strong> الإصدار قيد التشغيل (v1.2.1)</li>
+                    <li><span class="emoji">🔗</span><strong>أيقونة GitHub:</strong> تفتح صفحة الإصدارات التي تُنشر فيها البنيات الجديدة</li>
+                    <li><span class="emoji">🔄</span><strong>Check for Updates:</strong> يبحث عن إصدار أحدث؛ ويمكنه أيضاً التحقق تلقائياً عند بدء التشغيل</li>`,
                 sec_how_it_works: "🔧 كيفية العمل",
                 flow_title: "تسلسل عملية المهمة",
                 flow_list: `
                     <li><span class="emoji">📝</span> يقوم التطبيق بإنشاء ملف تنفيذي وهمي في المكان المحدد</li>
-                    <li><span class="emoji">🐱</span> تفتح نافذة وهمية تعرِض رسوم قط متحركة</li>
+                    <li><span class="emoji">🐱</span> تفتح نافذة وهمية تعرض رسوم قط متحركة</li>
                     <li><span class="emoji">💬</span> يكتشف Discord أن عملية "اللعبة" قيد التشغيل</li>
                     <li><span class="emoji">⏱️</span> بعد اكتمال المؤقت، تُغلق النافذة الوهمية</li>
                     <li><span class="emoji">🧹</span> يتم تنظيف الملف التنفيذي الوهمي (إذا كان التنظيف التلقائي مفعلاً)</li>`,
-                sec_tips: "💡 تلميحات ونشائح",
+                sec_new_features: "✨ جديد في v1.2.1",
+                new_release: '<span class="emoji">🛠️</span><strong>إصدار موثوقية:</strong> لا ميزات جديدة. التطبيق الآن يُثبَّت ويبدأ على جهاز نظيف، وتم تقييد الإجراءات التدميرية.',
+                new_layout: '<span class="emoji">📐</span><strong>التذييل وتخطيط النافذة:</strong> لم يعد زر Start مقصوصاً عند العرض الافتراضي، ولم يعد التذييل يقفز عند بدء مهمة، وموضع النافذة المحفوظ من شاشة غير موصولة يعود داخل الشاشة.',
+                new_cleanup: '<span class="emoji">🧹</span><strong>Clean All Data أكثر أماناً:</strong> يطلب التأكيد أولاً، ويحذف فقط الملفات الوهمية التي أنشأها التطبيق، ويحتفظ بأي مجلد لا يزال يحتوي على ملفاتك، ويترك صفوف القائمة في مكانها.',
+                new_path_settings: '<span class="emoji">⚙️</span><strong>الإعدادات ومجلد البيانات:</strong> إدخال مدة أو حد غير رقمي لم يعد يُسقط النافذة، والتذييل يذكر مجلد البيانات المستخدم فعلاً، وفشل تغيير المجلد يعرض تحذيراً بدلاً من "Applied!".',
+                sec_tips: "💡 تلميحات ونصائح",
                 tip_1: '<span class="emoji">⭐</span><strong>تلميح:</strong> أضف الألعاب إلى المفضلة (Favorites) للوصول السريع للألعاب الأكثر استخداماً.',
                 tip_2: '<span class="emoji">🎮</span><strong>تلميح:</strong> استخدم ميزة المهام المتعددة لإكمال عدة مهام في Discord بالتوازي.',
-                tip_3: '<span class="emoji">🎨</span><strong>تلميح:</strong> قم بضبط السمة (Theme) لتتناسب مع تفضيلاتك.',
+                tip_3: '<span class="emoji">🎨</span><strong>تلميح:</strong> اضبط السمة (Theme) لتتناسب مع تفضيلاتك.',
                 tip_4: '<span class="emoji">📁</span><strong>تلميح:</strong> استخدم المجلدات المخصصة لتنظيم ملفاتك الوهمية حسب اللعبة.',
                 sec_troubleshooting: "🔧 استكشاف الأخطاء وإصلاحها",
                 tb_db: "📡 عدم تحميل قاعدة البيانات",
@@ -843,25 +914,25 @@
                 tb_dummy_list: `
                     <li>تحقق مما إذا كان برنامج الحماية يحظر التطبيق</li>
                     <li>قم بتشغيل التطبيق كمسؤول (Run as administrator)</li>
-                    <li>تحقق من ملف debug.log لرؤية الأخطاء</li>`,
+                    <li>راجع <code>log\\app.log</code> داخل مجلد البيانات - ويعرض مربع خطأ بدء التشغيل المسار الكامل</li>`,
                 tb_sound: "🔊 عدم تشغيل صوت المنبه المخصص",
                 tb_sound_list: `
                     <li>تأكد من وجود ملف الصوت وإمكانية الوصول إليه</li>
                     <li>تأكد من دعم صيغة الملف (WAV, MP3, OGG, FLAC)</li>
-                    <li>تأكد من أن مستوى الصوت ليس مخصصاً على 0</li>
+                    <li>تأكد من أن مستوى الصوت ليس مضبوطاً على 0</li>
                     <li>جرب استخدام زر الاختبار في الإعدادات</li>`,
                 warning_text: '<span class="emoji">⚠️</span><strong>هام:</strong> هذه الأداة لأغراض تعليمية فقط. استخدمها بمسؤولية واحترم شروط خدمة Discord.',
-                sec_tray: "🎯 ميزات صينية النظام (System Tray)",
+                sec_tray: "🎯 ميزات صينية النظام",
                 tray_title: "🔔 قائمة أيقونة صينية النظام",
                 tray_list: `
-                    <li><span class="emoji">📱</span><strong>استعادة (Restore):</strong> إعادت النافذة الرئيسية من صينية النظام</li>
-                    <li><span class="emoji">▶️</span><strong>بدء/إيقاف المهمة (Start/Stop Quest):</strong> بدء أو إيقاف المهمة الحالية</li>
+                    <li><span class="emoji">📱</span><strong>استعادة (Restore):</strong> إعادة النافذة الرئيسية من صينية النظام</li>
+                    <li><span class="emoji">▶️</span><strong>Start Quest / Stop Quest:</strong> بدء أو إيقاف المهمة الحالية</li>
                     <li><span class="emoji">❌</span><strong>إنهاء (Quit):</strong> إغلاق التطبيق تماماً</li>`,
                 sec_themes: "📊 السمات المتاحة",
                 themes_list: `
-                    <li><span class="emoji">🌙</span><strong>Mocha (Mocha):</strong> سمة داكنة بلمسات بنفسجية (افتراضي)</li>
-                    <li><span class="emoji">☀️</span><strong>Latte (Latte):</strong> سمة فاتحة بألوان ناعمة</li>
-                    <li><span class="emoji">🎨</span><strong>مخصص (Custom):</strong> إنشاء مخطط الألوان الخاص بك</li>`,
+                    <li><span class="emoji">🌙</span><strong>Mocha:</strong> سمة داكنة بلمسات بنفسجية (افتراضي)</li>
+                    <li><span class="emoji">☀️</span><strong>Latte:</strong> سمة فاتحة بألوان ناعمة</li>
+                    <li><span class="emoji">🎨</span><strong>Custom:</strong> اختر ألوان التمييز الخاصة بك في تبويب Theme</li>`,
                 sec_support: "❓ الدعم",
                 support_text: "للمشاكل، أو طلب الميزات، أو المساهمات، تفضل بزيارة مستودع GitHub المرتبط في الشريط السفلي.",
                 btn_github: "زيارة ملف GitHub الشخصي",

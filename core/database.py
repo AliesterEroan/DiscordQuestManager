@@ -28,16 +28,16 @@ class Database:
                     DISCORD_API_URL,
                     headers={"User-Agent": USER_AGENT},
                 )
-                with urllib.request.urlopen(req) as response:
+                with urllib.request.urlopen(req, timeout=20) as response:
                     if response.status == 200:
                         data = json.loads(response.read().decode("utf-8"))
                         self.games_db = data
                         callback(True, data)
                         return
             except Exception:
-                pass
-            callback(False, [])
-            self._loading = False
+                callback(False, [])
+            finally:
+                self._loading = False
 
         threading.Thread(target=fetch, daemon=True).start()
 
@@ -48,7 +48,3 @@ class Database:
     def is_loaded(self) -> bool:
         """Check if database has been loaded."""
         return len(self.games_db) > 0
-
-    def get_game_count(self) -> int:
-        """Return the number of games in the database."""
-        return len(self.games_db)

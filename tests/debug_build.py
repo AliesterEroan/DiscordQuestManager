@@ -65,7 +65,7 @@ class DebugTester:
             self.log_test("tkinter import", False, str(e))
         
         try:
-            from config.constants import COLORS, FONTS, WINDOW
+            from config.constants import FONTS, WINDOW
             self.log_test("config.constants import", True)
         except Exception as e:
             self.log_test("config.constants import", False, str(e))
@@ -131,40 +131,28 @@ class DebugTester:
             self.log_test("core.database import", False, str(e))
         
         try:
-            from ui.main_window import MainWindow
-            self.log_test("ui.main_window import", True)
+            from ui.main_window_simple import SimpleMainWindow
+            self.log_test("ui.main_window_simple import", True)
         except Exception as e:
-            self.log_test("ui.main_window import", False, str(e))
+            self.log_test("ui.main_window_simple import", False, str(e))
         
         try:
-            from ui.pixel_progress_bar import PixelProgressBar
-            self.log_test("ui.pixel_progress_bar import", True)
+            from ui.smooth_progress_bar import SmoothVectorProgressBar
+            self.log_test("ui.smooth_progress_bar import", True)
         except Exception as e:
-            self.log_test("ui.pixel_progress_bar import", False, str(e))
+            self.log_test("ui.smooth_progress_bar import", False, str(e))
         
         try:
-            from ui.pixel_button import PixelButton
-            self.log_test("ui.pixel_button import", True)
+            from ui.smooth_button import SmoothShadedVectorButton
+            self.log_test("ui.smooth_button import", True)
         except Exception as e:
-            self.log_test("ui.pixel_button import", False, str(e))
-        
-        try:
-            from ui.progress_bar import ProgressBar
-            self.log_test("ui.progress_bar import", True)
-        except Exception as e:
-            self.log_test("ui.progress_bar import", False, str(e))
+            self.log_test("ui.smooth_button import", False, str(e))
         
         try:
             from ui.settings_dialog import SettingsDialog
             self.log_test("ui.settings_dialog import", True)
         except Exception as e:
             self.log_test("ui.settings_dialog import", False, str(e))
-        
-        try:
-            from ui.about_dialog import AboutDialog
-            self.log_test("ui.about_dialog import", True)
-        except Exception as e:
-            self.log_test("ui.about_dialog import", False, str(e))
         
         try:
             from ui.dummy_window import DummyWindow
@@ -194,7 +182,8 @@ class DebugTester:
         """Test configuration constants."""
         logger.info("\n--- Testing Configuration Constants ---")
         try:
-            from config.constants import COLORS, FONTS, WINDOW
+            from config.constants import FONTS, WINDOW
+            from core.themes.mocha_theme import COLORS
             
             # Test COLORS
             self.log_test("COLORS dictionary exists", bool(COLORS))
@@ -271,23 +260,27 @@ class DebugTester:
             fm = FavoritesManager()
             self.log_test("FavoritesManager initialization", True)
             
-            # Test add favorite
-            fm.add_favorite("Game 1", "game1.exe")
-            self.log_test("Add favorite", True)
+            # Test add favorite (unique names: the real favourites file persists
+            # between runs, so fixed names would depend on earlier state)
+            unique_game = f"DebugGame-{os.getpid()}"
+            fm.add_favorite(unique_game, "game1.exe")
+            self.log_test("Add favorite", (unique_game, "game1.exe") in fm.get_favorites())
             
             # Test get favorites
             favorites = fm.get_favorites()
             self.log_test("Get favorites", len(favorites) > 0)
             
             # Test remove favorite
-            fm.remove_favorite("Game 1", "game1.exe")
-            favorites_after = fm.get_favorites()
-            self.log_test("Remove favorite", len(favorites_after) == 0)
+            fm.remove_favorite(unique_game, "game1.exe")
+            self.log_test("Remove favorite", (unique_game, "game1.exe") not in fm.get_favorites())
             
-            # Test recent
-            fm.add_recent("Recent Game", "recent.exe")
-            recent = fm.get_recent()
-            self.log_test("Add/get recent", len(recent) > 0)
+            # Test recent (no removal API: snapshot the list and restore it)
+            before_recent = list(fm.data["recent"])
+            unique_recent = f"DebugRecent-{os.getpid()}"
+            fm.add_recent(unique_recent, "recent.exe")
+            self.log_test("Add/get recent", (unique_recent, "recent.exe") in fm.get_recent())
+            fm.data["recent"] = before_recent
+            fm._save_data()
             
         except Exception as e:
             self.log_test("FavoritesManager test", False, str(e))
@@ -299,21 +292,29 @@ class DebugTester:
             from core.settings_manager import SettingsManager
             
             sm = SettingsManager()
+            # The harness runs against the real data folder, so snapshot the
+            # file and put every test write back afterwards.
+            original_settings = dict(sm.settings)
             self.log_test("SettingsManager initialization", True)
             
-            # Test get/set
-            sm.set("test_key", "test_value")
-            value = sm.get("test_key")
-            self.log_test("Set/get setting", value == "test_value")
-            
-            # Test default value
-            default = sm.get("nonexistent_key", "default")
-            self.log_test("Get with default", default == "default")
-            
-            # Test multi-quest limit
-            sm.set("multi_quest_limit", 5)
-            limit = sm.get("multi_quest_limit", 0)
-            self.log_test("Multi-quest limit", limit == 5)
+            try:
+                # Test get/set
+                sm.set("test_key", "test_value")
+                value = sm.get("test_key")
+                self.log_test("Set/get setting", value == "test_value")
+                
+                # Test default value
+                default = sm.get("nonexistent_key", "default")
+                self.log_test("Get with default", default == "default")
+                
+                # Test multi-quest limit
+                sm.set("multi_quest_limit", 5)
+                limit = sm.get("multi_quest_limit", 0)
+                self.log_test("Multi-quest limit", limit == 5)
+            finally:
+                sm.settings.clear()
+                sm.settings.update(original_settings)
+                sm._save_settings()
             
         except Exception as e:
             self.log_test("SettingsManager test", False, str(e))
@@ -329,14 +330,14 @@ class DebugTester:
             
             # Test get current theme
             theme = tm.get_theme()
-            self.log_test("Get current theme", theme in ["dark", "light"])
+            self.log_test("Get current theme", theme in ["mocha", "latte", "custom"])
             
-            # Test set theme
-            tm.set_theme("light")
-            self.log_test("Set theme to light", tm.get_theme() == "light")
+            # Test set theme (the registry ships mocha and latte)
+            tm.set_theme("latte")
+            self.log_test("Set theme to latte", tm.get_theme() == "latte")
             
-            tm.set_theme("dark")
-            self.log_test("Set theme to dark", tm.get_theme() == "dark")
+            tm.set_theme("mocha")
+            self.log_test("Set theme to mocha", tm.get_theme() == "mocha")
             
             # Test get colors
             colors = tm.get_colors()
@@ -354,18 +355,20 @@ class DebugTester:
             dr = DummyRegistry()
             self.log_test("DummyRegistry initialization", True)
             
-            # Test register dummy
-            dr.register_dummy("C:\\test\\dummy.exe", "Test Game", "test.exe")
-            self.log_test("Register dummy", True)
+            # Test register dummy (unique path: the registry file persists
+            # between runs, so fixed paths would depend on earlier state)
+            unique_dummy = f"C:\\test\\dummy-{os.getpid()}.exe"
+            dr.register_dummy(unique_dummy, "Test Game", "test.exe")
+            self.log_test("Register dummy", unique_dummy in dr.get_registered_dummies())
             
             # Test get registered dummies
             dummies = dr.get_registered_dummies()
             self.log_test("Get registered dummies", len(dummies) > 0)
             
             # Test unregister dummy
-            dr.unregister_dummy("C:\\test\\dummy.exe")
+            dr.unregister_dummy(unique_dummy)
             dummies_after = dr.get_registered_dummies()
-            self.log_test("Unregister dummy", len(dummies_after) == 0)
+            self.log_test("Unregister dummy", unique_dummy not in dummies_after)
             
         except Exception as e:
             self.log_test("DummyRegistry test", False, str(e))
@@ -493,90 +496,59 @@ class DebugTester:
         logger.info("\n--- Testing UI Components ---")
         try:
             import tkinter as tk
-            from ui.pixel_progress_bar import PixelProgressBar
-            from ui.pixel_button import PixelButton
-            from config.constants import COLORS
+            from ui.smooth_progress_bar import SmoothVectorProgressBar
+            from ui.smooth_button import SmoothShadedVectorButton
+            from core.themes.mocha_theme import COLORS
             
             # Create hidden root
             root = tk.Tk()
             root.withdraw()
             
-            # Test PixelProgressBar
-            ppb = PixelProgressBar(root, width=400, height=16, 
-                                   bg_color=COLORS["mantle"], 
-                                   fill_color=COLORS["green"],
-                                   colors=COLORS)
-            self.log_test("PixelProgressBar creation", True)
+            # Test SmoothVectorProgressBar
+            ppb = SmoothVectorProgressBar(
+                root,
+                value=0.0,
+                base_color=COLORS["green"],
+                dark_color=COLORS["green"],
+                bg_color=COLORS["mantle"],
+                border_color=COLORS["surface0"],
+                height=16,
+            )
+            self.log_test("SmoothVectorProgressBar creation", True)
             
             # Test set_progress
             ppb.set_progress(0.5)
-            self.log_test("PixelProgressBar set_progress", True)
+            self.log_test("SmoothVectorProgressBar set_progress", True)
             
             # Test update_colors
-            ppb.update_colors(COLORS["mantle"], COLORS["green"])
-            self.log_test("PixelProgressBar update_colors", True)
+            ppb.update_colors(
+                COLORS["green"], COLORS["green"],
+                COLORS["mantle"], COLORS["surface0"],
+            )
+            self.log_test("SmoothVectorProgressBar update_colors", True)
             
-            # Test PixelButton
-            pb = PixelButton(root, text="Test Button", 
-                           bg_color=COLORS["surface0"],
-                           fg_color=COLORS["text"],
-                           colors=COLORS)
-            self.log_test("PixelButton creation", True)
+            # Test SmoothShadedVectorButton
+            pb = SmoothShadedVectorButton(
+                root,
+                text="Test Button",
+                base_color=COLORS["green"],
+                dark_color=COLORS["green"],
+                fg_color=COLORS["base"],
+                width=160,
+                height=40,
+            )
+            self.log_test("SmoothShadedVectorButton creation", True)
             
-            # Test update_colors
-            pb.update_colors(COLORS["green"], COLORS["base"])
-            self.log_test("PixelButton update_colors", True)
-            
-            # Test update_text
-            pb.update_text("New Text")
-            self.log_test("PixelButton update_text", True)
+            # Test update_colors (also replaces the label)
+            pb.update_colors(
+                COLORS["green"], COLORS["green"], COLORS["base"], "New Text"
+            )
+            self.log_test("SmoothShadedVectorButton update_colors", True)
             
             root.destroy()
             
         except Exception as e:
             self.log_test("UI components test", False, str(e))
-    
-    def test_sidebar_container_sizes(self):
-        """Test sidebar container sizes after UI initialization."""
-        logger.info("\n--- Testing Sidebar Container Sizes ---")
-        try:
-            import tkinter as tk
-            from ui.main_window import MainWindow
-            
-            # Create root window
-            root = tk.Tk()
-            root.withdraw()  # Hide window
-            
-            # Create MainWindow instance
-            app = MainWindow(root)
-            
-            # Update UI to ensure layout is calculated
-            root.update()
-            
-            # Wait for layout to settle
-            import time
-            time.sleep(0.5)
-            root.update()
-            
-            # Print container sizes
-            logger.info("=== Sidebar Container Sizes ===")
-            logger.info(f"Header Card: {app.header_card.winfo_width()}x{app.header_card.winfo_height()}")
-            logger.info(f"Status Card: {app.status_card.winfo_width()}x{app.status_card.winfo_height()}")
-            logger.info(f"Favorites Card: {app.favorites_card.winfo_width()}x{app.favorites_card.winfo_height()}")
-            logger.info(f"Recent Card: {app.recent_card.winfo_width()}x{app.recent_card.winfo_height()}")
-            logger.info(f"Header Content Frame: {app.header_card.content_frame.winfo_width()}x{app.header_card.content_frame.winfo_height()}")
-            logger.info(f"Status Content Frame: {app.status_card.content_frame.winfo_width()}x{app.status_card.content_frame.winfo_height()}")
-            logger.info(f"Favorites Content Frame: {app.favorites_card.content_frame.winfo_width()}x{app.favorites_card.content_frame.winfo_height()}")
-            logger.info(f"Recent Content Frame: {app.recent_card.content_frame.winfo_width()}x{app.recent_card.content_frame.winfo_height()}")
-            logger.info("================================")
-            
-            self.log_test("Sidebar container sizes test", True)
-            
-            # Cleanup
-            root.destroy()
-            
-        except Exception as e:
-            self.log_test("Sidebar container sizes test", False, str(e))
     
     def run_all_tests(self):
         """Run all debug tests."""
@@ -668,12 +640,6 @@ class DebugTester:
             logger.error(f"UI components test crashed: {e}")
             logger.error(traceback.format_exc())
         
-        try:
-            self.test_sidebar_container_sizes()
-        except Exception as e:
-            logger.error(f"Sidebar container sizes test crashed: {e}")
-            logger.error(traceback.format_exc())
-        
         self.print_summary()
     
     def print_summary(self):
@@ -709,16 +675,26 @@ class DebugTester:
         logger.info(f"Summary saved to: {summary_file}")
 
 if __name__ == "__main__":
+    exit_code = 1
     try:
         tester = DebugTester()
         tester.run_all_tests()
-        
-        logger.info("\nDebug build completed successfully!")
-        logger.info("Press Enter to exit...")
-        input()
-        
+        exit_code = 0 if tester.results['failed'] == 0 else 1
+        if exit_code == 0:
+            logger.info("\nDebug build completed successfully!")
+        else:
+            logger.info(f"\nDebug build finished with {tester.results['failed']} failing test(s).")
     except Exception as e:
         logger.error(f"Debug build crashed: {e}")
         logger.error(traceback.format_exc())
+
+    # Only pause when a human is watching; a non-interactive run (CI or a
+    # scripted check) exits with the result code instead of failing on input().
+    if sys.stdin is not None and sys.stdin.isatty():
         logger.info("Press Enter to exit...")
-        input()
+        try:
+            input()
+        except EOFError:
+            pass
+
+    sys.exit(exit_code)

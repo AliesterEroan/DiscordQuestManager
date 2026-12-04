@@ -1,5 +1,6 @@
 """Dummy window for emulating game processes."""
 
+import logging
 import os
 import sys
 import tkinter as tk
@@ -12,11 +13,13 @@ try:
 except ImportError:
     winsound = None
 
-from config.constants import COLORS, WINDOW, FONTS, ICON_FILENAME, TIMER_DURATION_MINUTES
-from core.themes import THEME_REGISTRY
+from config.constants import WINDOW, FONTS, TIMER_DURATION_MINUTES, CAT_TO_ANIMATION, CAT_DISPLAY_NAMES, DUMMY_WINDOW_SHOW_DELAY_MS, DUMMY_WINDOW_TOPMOST_DURATION_MS, DUMMY_CAT_FONT_NAME, DUMMY_CAT_FONT_SIZE, DUMMY_EMOJI_FONT_NAME, DUMMY_EMOJI_FONT_SIZE
+from core.theme_manager import ThemeManager
 from utils.icon_handler import IconHandler
 from core.dummy_registry import DummyRegistry
 from core.settings_manager import SettingsManager
+
+logger = logging.getLogger(__name__)
 
 
 class DummyWindow:
@@ -30,32 +33,16 @@ class DummyWindow:
         self.is_complete = False
         self.cat_selection = cat_selection
         
-        print(f"[DummyWindow] Initializing dummy window")
-        print(f"[DummyWindow] Game: {game_name}, Exe: {game_exe_name}")
-        print(f"[DummyWindow] Duration: {duration_minutes} minutes ({self.duration_seconds} seconds)")
-        print(f"[DummyWindow] Cat selection: {cat_selection}")
+        logger.info(f"[DummyWindow] Initializing dummy window")
+        logger.info(f"[DummyWindow] Game: {game_name}, Exe: {game_exe_name}")
+        logger.info(f"[DummyWindow] Duration: {duration_minutes} minutes ({self.duration_seconds} seconds)")
+        logger.info(f"[DummyWindow] Cat selection: {cat_selection}")
         
         # Map cat selection to animation action
-        self.cat_to_animation = {
-            "Cat-1": "run",
-            "Cat-2": "itch", 
-            "Cat-3": "stretch",
-            "Cat-4": "walk",
-            "Cat-5": "run",
-            "Cat-6": "itch"
-        }
-        self.animation_action = self.cat_to_animation.get(cat_selection, "run")
+        self.animation_action = CAT_TO_ANIMATION.get(cat_selection, "run")
         
         # Map cat selection to display names
-        self.cat_display_names = {
-            "Cat-1": "Chestnut",
-            "Cat-2": "Midnight",
-            "Cat-3": "Misty",
-            "Cat-4": "Pebble",
-            "Cat-5": "Fluffy",
-            "Cat-6": "Salva"
-        }
-        self.cat_display_name = self.cat_display_names.get(cat_selection, "Chestnut")
+        self.cat_display_name = CAT_DISPLAY_NAMES.get(cat_selection, "Chestnut")
         
         # Load theme from settings or use provided colors
         self.colors = theme_colors if theme_colors else self._load_theme_from_settings()
@@ -68,42 +55,31 @@ class DummyWindow:
         self._setup_content()
         
         # Show window
-        print(f"[DummyWindow] Showing window...")
-        self.root.after(200, self._start_timer_thread)  # Start timer after window is shown (increased delay)
+        logger.info(f"[DummyWindow] Showing window...")
+        self.root.after(DUMMY_WINDOW_SHOW_DELAY_MS, self._start_timer_thread)
         self.root.mainloop()
     
     def _load_theme_from_settings(self) -> Dict:
-        """Load theme colors from settings using JSON files or custom colors."""
+        """Load theme colors from settings using ThemeManager."""
         try:
-            import json
-            import os
-            
             settings_manager = SettingsManager()
             theme = settings_manager.get("theme", "mocha")
             
             # If custom theme, load custom colors from settings
             if theme == "custom":
                 custom_colors = {}
-                # Collect all custom_* settings
                 for key in settings_manager.get_all().keys():
                     if key.startswith("custom_"):
                         color_key = key.replace("custom_", "")
                         custom_colors[color_key] = settings_manager.get(key)
                 
-                # If we have custom colors, return them
                 if custom_colors:
                     return custom_colors
             
-            # Otherwise, load from JSON theme file
-            themes_dir = os.path.join(os.path.dirname(__file__), "..", "core", "themes")
-            theme_file = os.path.join(themes_dir, f"{theme}.json")
-            
-            if not os.path.exists(theme_file):
-                theme_file = os.path.join(themes_dir, "mocha.json")
-            
-            with open(theme_file, "r") as f:
-                theme_data = json.load(f)
-                return theme_data.get("colors", {})
+            # Use ThemeManager to load theme
+            theme_manager = ThemeManager()
+            theme_manager.set_theme(theme)
+            return theme_manager.get_colors()
         except Exception:
             # Return mocha defaults as fallback
             return {
@@ -153,7 +129,7 @@ class DummyWindow:
 
         # Show on top briefly
         self.root.attributes("-topmost", True)
-        self.root.after(500, lambda: self.root.attributes("-topmost", False))
+        self.root.after(DUMMY_WINDOW_TOPMOST_DURATION_MS, lambda: self.root.attributes("-topmost", False))
 
     def _setup_icon(self) -> None:
         """Set the window icon."""
@@ -168,7 +144,7 @@ class DummyWindow:
         """Setup the window content with animation and progress."""
         # Load specific cat icon based on selection
         cat_icon = None
-        cat_icon_name = f"cat-{self.cat_selection.lower()}.png"  # e.g., cat-cat-1.png
+        cat_icon_name = f"{self.cat_selection}.png"  # e.g., Cat-1.png
         if self.icon_handler:
             try:
                 cat_icon = self.icon_handler.load_ui_icon(cat_icon_name, (20, 20), theme="")
@@ -185,7 +161,7 @@ class DummyWindow:
                 self.root,
                 image=cat_icon,
                 text=f" {self.cat_display_name}",
-                font=("Comic Sans MS", 14, "bold"),
+                font=(DUMMY_CAT_FONT_NAME, DUMMY_CAT_FONT_SIZE, "bold"),
                 fg=self.colors["pink"],
                 bg=self.colors["base"],
                 compound="left"
@@ -195,7 +171,7 @@ class DummyWindow:
             self.cat_name_label = tk.Label(
                 self.root,
                 text=f"🐱 {self.cat_display_name}",
-                font=("Comic Sans MS", 14, "bold"),
+                font=(DUMMY_CAT_FONT_NAME, DUMMY_CAT_FONT_SIZE, "bold"),
                 fg=self.colors["pink"],
                 bg=self.colors["base"]
             )
@@ -208,20 +184,20 @@ class DummyWindow:
         # Load cat animation based on selection
         cat_animation_path = self._get_cat_animation("running")
         if cat_animation_path:
-            print(f"[DummyWindow] Loading animation from: {cat_animation_path}")
+            logger.info(f"[DummyWindow] Loading animation from: {cat_animation_path}")
             try:
                 self.animation_label = tk.Label(self.animation_frame, bg=self.colors["base"])
                 self.animation_label.pack()
                 
                 # Check if it's a GIF or PNG
                 if cat_animation_path.lower().endswith('.gif'):
-                    print(f"[DummyWindow] Loading as GIF animation")
+                    logger.info(f"[DummyWindow] Loading as GIF animation")
                     self._animate_gif(cat_animation_path)
                 else:
-                    print(f"[DummyWindow] Loading as static image")
+                    logger.info(f"[DummyWindow] Loading as static image")
                     self._load_static_image(cat_animation_path)
             except Exception as e:
-                print(f"[DummyWindow] Failed to load animation: {e}")
+                logger.error(f"[DummyWindow] Failed to load animation: {e}")
                 # Load cat icon as fallback
                 cat_icon = None
                 if self.icon_handler:
@@ -238,19 +214,19 @@ class DummyWindow:
                     )
                     self.animation_label.image = cat_icon
                     self.animation_label.pack()
-                    print(f"[DummyWindow] Using fallback cat icon")
+                    logger.info(f"[DummyWindow] Using fallback cat icon")
                 else:
                     self.animation_label = tk.Label(
                         self.animation_frame,
                         text="🐱",
-                        font=("Arial", 48),
+                        font=(DUMMY_EMOJI_FONT_NAME, DUMMY_EMOJI_FONT_SIZE),
                         fg=self.colors["green"],
                         bg=self.colors["base"]
                     )
                     self.animation_label.pack()
-                    print(f"[DummyWindow] Using fallback cat emoji")
+                    logger.info(f"[DummyWindow] Using fallback cat emoji")
         else:
-            print(f"[DummyWindow] No animation path found, using fallback")
+            logger.info(f"[DummyWindow] No animation path found, using fallback")
             # Load cat icon as fallback
             cat_icon = None
             if self.icon_handler:
@@ -267,7 +243,7 @@ class DummyWindow:
                 )
                 self.animation_label.image = cat_icon
                 self.animation_label.pack()
-                print(f"[DummyWindow] Using fallback cat icon")
+                logger.info(f"[DummyWindow] Using fallback cat icon")
             else:
                 self.animation_label = tk.Label(
                     self.animation_frame,
@@ -277,7 +253,7 @@ class DummyWindow:
                     bg=self.colors["base"]
                 )
                 self.animation_label.pack()
-                print(f"[DummyWindow] Using fallback cat emoji")
+                logger.info(f"[DummyWindow] Using fallback cat emoji")
         
         # Add ground line inside animation frame (under the cat) - positioned absolutely
         self.ground_canvas = tk.Canvas(
@@ -287,13 +263,29 @@ class DummyWindow:
             bg=self.colors["base"],
             highlightthickness=0
         )
-        self.ground_canvas.place(x=0, y=130)  # Position under the cat's feet
-        
+        # Anchor the ground to the bottom edge of the cat image. A fixed y=130
+        # drew the line through the cat whenever the scaled image was taller
+        # than 130 px, which the scaler allows (max 150).
+        self.ground_canvas.place(x=0, y=0)
+
         # Draw ground line
-        self.ground_canvas.create_line(
+        self.ground_line = self.ground_canvas.create_line(
             20, 8, 180, 8,
             fill=self.colors["surface1"],
             width=2
+        )
+
+        # Keep the line under the cat's feet as the frame resizes.
+        self.animation_label.bind(
+            "<Configure>",
+            lambda event: self.ground_canvas.place_configure(y=max(event.height - 8, 0)),
+        )
+        # <Configure> only fires on a change, so set the starting position from
+        # the label's laid-out height once Tk has processed its geometry.
+        self.root.after_idle(
+            lambda: self.ground_canvas.place_configure(
+                y=max(self.animation_label.winfo_height() - 8, 0)
+            )
         )
         
         # EXE name display under ground
@@ -384,18 +376,20 @@ class DummyWindow:
         import random
         import os
         
-        print(f"[DummyWindow] _get_cat_animation called: state={state}, cat_selection={self.cat_selection}")
+        logger.info(f"[DummyWindow] _get_cat_animation called: state={state}, cat_selection={self.cat_selection}")
         
-        # Available animations
-        animations = ["run", "itch", "walk", "stretch", "sleep"]
+        # Use the cat's preferred animation action
+        preferred = self.animation_action if state != "finished" else "stretch"
+        animations = [preferred]
         
-        # For finished state, use stretch animation
-        if state == "finished":
-            animations = ["stretch"]
+        # Add fallback animations
+        for extra in ("run", "itch", "walk", "stretch", "sleep"):
+            if extra not in animations:
+                animations.append(extra)
         
-        # Try each animation until we find one that exists for this cat
+        logger.info(f"[DummyWindow] Trying animations in order: {animations}")
         random.shuffle(animations)
-        print(f"[DummyWindow] Trying animations in order: {animations}")
+        logger.info(f"[DummyWindow] Trying animations in order: {animations}")
         
         # Get correct base directory for both dev and PyInstaller environments
         if getattr(sys, 'frozen', False):
@@ -403,22 +397,22 @@ class DummyWindow:
             base_dir = sys._MEIPASS
         else:
             # Running in development
-            base_dir = os.path.dirname(os.path.dirname(os.path.dirname(__file__)))
-        print(f"[DummyWindow] Base directory: {base_dir}")
+            base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        logger.info(f"[DummyWindow] Base directory: {base_dir}")
         
         # New folder structure: assets/animations/cat/{cat_selection}/{cat_file}
         cat_dir = os.path.join(base_dir, "assets", "animations", "cat", self.cat_selection)
-        print(f"[DummyWindow] Cat directory: {cat_dir}")
+        logger.info(f"[DummyWindow] Cat directory: {cat_dir}")
         
         if not os.path.exists(cat_dir):
-            print(f"[DummyWindow] Cat directory does not exist: {cat_dir}")
+            logger.info(f"[DummyWindow] Cat directory does not exist: {cat_dir}")
             # Fallback to static cat PNG
             static_cat_path = os.path.join(base_dir, "assets", "animations", "cat", f"{self.cat_selection}.png")
-            print(f"[DummyWindow] Checking static cat PNG: {static_cat_path}")
+            logger.info(f"[DummyWindow] Checking static cat PNG: {static_cat_path}")
             if os.path.exists(static_cat_path):
-                print(f"[DummyWindow] Found static cat PNG: {static_cat_path}")
+                logger.info(f"[DummyWindow] Found static cat PNG: {static_cat_path}")
                 return static_cat_path
-            print(f"[DummyWindow] Static cat PNG does not exist: {static_cat_path}")
+            logger.info(f"[DummyWindow] Static cat PNG does not exist: {static_cat_path}")
             return None
         
         for animation in animations:
@@ -431,25 +425,25 @@ class DummyWindow:
                 cat_file = f"{self.cat_selection}-{animation.capitalize()}_b.gif"
             
             animation_path = os.path.join(cat_dir, cat_file)
-            print(f"[DummyWindow] Checking animation file: {animation_path}")
+            logger.info(f"[DummyWindow] Checking animation file: {animation_path}")
             
             if os.path.exists(animation_path):
-                print(f"[DummyWindow] Found animation: {animation_path}")
+                logger.info(f"[DummyWindow] Found animation: {animation_path}")
                 return animation_path
             else:
-                print(f"[DummyWindow] Animation file does not exist: {animation_path}")
+                logger.info(f"[DummyWindow] Animation file does not exist: {animation_path}")
         
-        print(f"[DummyWindow] No animation found for cat {self.cat_selection}, trying fallback to static PNG")
+        logger.info(f"[DummyWindow] No animation found for cat {self.cat_selection}, trying fallback to static PNG")
         
         # Fallback to static cat PNG
         static_cat_path = os.path.join(base_dir, "assets", "animations", "cat", f"{self.cat_selection}.png")
-        print(f"[DummyWindow] Checking static cat PNG: {static_cat_path}")
+        logger.info(f"[DummyWindow] Checking static cat PNG: {static_cat_path}")
         
         if os.path.exists(static_cat_path):
-            print(f"[DummyWindow] Found static cat PNG: {static_cat_path}")
+            logger.info(f"[DummyWindow] Found static cat PNG: {static_cat_path}")
             return static_cat_path
         
-        print(f"[DummyWindow] Static cat PNG does not exist: {static_cat_path}")
+        logger.info(f"[DummyWindow] Static cat PNG does not exist: {static_cat_path}")
         return None
 
     def _animate_gif(self, gif_path: str) -> None:
@@ -503,7 +497,7 @@ class DummyWindow:
             
             update_frame()
         except Exception as e:
-            print(f"[DummyWindow] GIF animation failed: {e}")
+            logger.info(f"[DummyWindow] GIF animation failed: {e}")
             raise
 
     def _load_static_image(self, image_path: str) -> None:
@@ -540,31 +534,31 @@ class DummyWindow:
             
             self.animation_label.config(image=photo)
             self.animation_label.image = photo  # Keep reference
-            print(f"[DummyWindow] Static image loaded successfully: {new_width}x{new_height}")
+            logger.info(f"[DummyWindow] Static image loaded successfully: {new_width}x{new_height}")
         except Exception as e:
-            print(f"[DummyWindow] Static image loading failed: {e}")
+            logger.info(f"[DummyWindow] Static image loading failed: {e}")
             raise
 
     def _start_timer_thread(self) -> None:
         """Start the timer thread after window is shown."""
-        print(f"[DummyWindow] Starting timer thread... duration={self.duration_seconds}s")
+        logger.info(f"[DummyWindow] Starting timer thread... duration={self.duration_seconds}s")
         self.timer_thread = threading.Thread(target=self._run_timer, daemon=True)
         self.timer_thread.start()
-        print(f"[DummyWindow] Timer thread started successfully")
+        logger.info(f"[DummyWindow] Timer thread started successfully")
 
     def _run_timer(self) -> None:
         """Run the quest timer in background thread."""
-        print(f"[DummyWindow] Timer started: duration={self.duration_seconds}s")
+        logger.info(f"[DummyWindow] Timer started: duration={self.duration_seconds}s")
         while self.elapsed_seconds < self.duration_seconds:
             time.sleep(1)
             self.elapsed_seconds += 1
-            print(f"[DummyWindow] Timer tick: {self.elapsed_seconds}/{self.duration_seconds}s")
+            logger.info(f"[DummyWindow] Timer tick: {self.elapsed_seconds}/{self.duration_seconds}s")
             
             # Update UI on main thread
             self.root.after(0, self._update_progress)
         
         # Timer complete
-        print(f"[DummyWindow] Timer complete, calling _on_complete")
+        logger.info(f"[DummyWindow] Timer complete, calling _on_complete")
         self.root.after(0, self._on_complete)
 
     def _update_progress(self) -> None:
@@ -572,20 +566,20 @@ class DummyWindow:
         if self.is_complete:
             return
         
-        print(f"[DummyWindow] _update_progress called: elapsed={self.elapsed_seconds}, duration={self.duration_seconds}")
+        logger.info(f"[DummyWindow] _update_progress called: elapsed={self.elapsed_seconds}, duration={self.duration_seconds}")
         
         # Calculate percentage
         percentage = (self.elapsed_seconds / self.duration_seconds) * 100
-        print(f"[DummyWindow] Calculated percentage: {percentage}%")
+        logger.info(f"[DummyWindow] Calculated percentage: {percentage}%")
         
         # Update progress bar
         canvas_width = self.progress_bar.winfo_width()
-        print(f"[DummyWindow] Canvas width: {canvas_width}")
+        logger.info(f"[DummyWindow] Canvas width: {canvas_width}")
         if canvas_width <= 1:
             canvas_width = 300
-            print(f"[DummyWindow] Forcing canvas width to 300")
+            logger.info(f"[DummyWindow] Forcing canvas width to 300")
         progress_width = (percentage / 100) * canvas_width
-        print(f"[DummyWindow] Progress width: {progress_width}")
+        logger.info(f"[DummyWindow] Progress width: {progress_width}")
         self.progress_bar.coords(self.progress_fill, 0, 0, progress_width, 16)
         self.progress_bar.update()  # Force canvas update
         self.telemetry_label.config(fg=self.colors["text"], bg=self.colors["base"])
@@ -617,8 +611,8 @@ class DummyWindow:
         else:
             self.animation_label.config(text="🎉", font=("Segoe UI", 32), bg=self.colors["base"])
         
-        # Update progress bar to 100%
-        self.progress_bar.coords(self.progress_fill, 0, 0, self.progress_bar.winfo_width(), 8)
+        # Update progress bar to 100% (the bar and its fill are 16 px tall)
+        self.progress_bar.coords(self.progress_fill, 0, 0, self.progress_bar.winfo_width(), 16)
         total_min = int(self.duration_seconds // 60)
         self.telemetry_label.config(text=f"{total_min:02d}:00 / {total_min:02d}:00 • 100%")
         
@@ -640,7 +634,7 @@ class DummyWindow:
         Args:
             colors: New color dictionary
         """
-        print(f"[DummyWindow] update_colors called")
+        logger.info(f"[DummyWindow] update_colors called")
         self.colors = colors
         
         # Comprehensive color mapping for all theme colors
@@ -763,7 +757,7 @@ class DummyWindow:
         # Recursively update all children
         update_widget(self.root)
         
-        print(f"[DummyWindow] update_colors completed")
+        logger.info(f"[DummyWindow] update_colors completed")
 
     def _play_victory_sound(self) -> None:
         """Play victory sound effect based on settings."""
@@ -826,7 +820,7 @@ class DummyWindow:
                         self.root.after(250, lambda: winsound.Beep(1100, 200))
                         self.root.after(500, lambda: winsound.Beep(1320, 400))
         except Exception as e:
-            print(f"Error playing victory sound: {e}")
+            logger.error(f"Error playing victory sound: {e}")
 
     def _auto_exit(self) -> None:
         """Auto-exit the dummy window."""
